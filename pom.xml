@@ -31,10 +31,10 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>17</java.version>
         <maven.compiler.release>17</maven.compiler.release>
-        <spring-boot.version>4.1.0</spring-boot.version>
+        <spring-boot.version>4.1.3</spring-boot.version>
         <docker.image.prefix>kommonitor</docker.image.prefix>
-        <keycloak.admin.version>26.0.8</keycloak.admin.version>
-        <keycloak.core.version>26.5.7</keycloak.core.version>
+        <keycloak.admin.version>26.0.13</keycloak.admin.version>
+        <keycloak.core.version>26.8.2</keycloak.core.version>
         <!--Note: GeoTools >=33 seems to have braking changes. Creating Geom columns in DB is broken for those versions.-->
         <geotools.version>32.4</geotools.version>
         <postgresql.version>42.7.11</postgresql.version>
@@ -56,7 +56,7 @@
         <dependency>
             <groupId>com.google.guava</groupId>
             <artifactId>guava</artifactId>
-            <version>33.6.0-jre</version>
+            <version>33.8.0-jre</version>
         </dependency>
         <!-- define as runtime scope -->
         <dependency>
@@ -168,7 +168,7 @@
         <dependency>
             <groupId>org.n52.jackson</groupId>
             <artifactId>jackson-datatype-jts</artifactId>
-            <version>3.0.1</version>
+            <version>3.0.5</version>
         </dependency>
 
         <!-- Springdoc OpenAPI-->
@@ -176,7 +176,7 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>2.8.5</version>
+            <version>2.8.17</version>
             <exclusions>
                 <exclusion>
                     <groupId>io.swagger.core.v3</groupId>
@@ -188,12 +188,12 @@
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
             <artifactId>swagger-core-jakarta</artifactId>
-            <version>2.2.49</version>
+            <version>2.2.56</version>
         </dependency>
         <dependency>
             <groupId>org.openapitools</groupId>
             <artifactId>jackson-databind-nullable</artifactId>
-            <version>0.2.10</version>
+            <version>0.2.13</version>
         </dependency>
         <dependency>
             <groupId>jakarta.annotation</groupId>
@@ -350,7 +350,7 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
-                <version>3.1.1</version>
+                <version>3.7.0</version>
                 <executions>
                     <execution>
                         <id>generate-changelog</id>
@@ -390,7 +390,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.15.0</version>
+                <version>3.16.0</version>
             </plugin>
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
@@ -435,7 +435,7 @@
             <plugin>
                 <groupId>com.mycila</groupId>
                 <artifactId>license-maven-plugin</artifactId>
-                <version>5.0.0</version>
+                <version>5.1.2</version>
                 <inherited>false</inherited>
                 <configuration>
                     <aggregate>true</aggregate>
@@ -652,7 +652,6 @@
                                         <useSpringBoot3>true</useSpringBoot3>
                                         <hideGenerationTimestamp>true</hideGenerationTimestamp>
                                     </configOptions>
-                                    <openapiNormalizer>REF_AS_PARENT_IN_ALLOF=true</openapiNormalizer>
                                 </configuration>
                             </execution>
                         </executions>
