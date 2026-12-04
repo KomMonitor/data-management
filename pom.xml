@@ -48,6 +48,12 @@
 
 
     <dependencies>
+        <!-- RFC 8785 JSON canonicalization (Apache-2.0). -->
+        <dependency>
+            <groupId>io.github.erdtman</groupId>
+            <artifactId>java-json-canonicalization</artifactId>
+            <version>1.1</version>
+        </dependency>
         <dependency>
             <groupId>org.keycloak</groupId>
             <artifactId>keycloak-admin-client</artifactId>
@@ -78,6 +84,18 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers</artifactId>
+            <version>2.0.5</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-postgresql</artifactId>
+            <version>2.0.5</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -434,6 +452,7 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring-boot.version}</version>
                 <executions>
                     <execution>
                         <goals>
@@ -543,6 +562,11 @@
     <profiles>
         <profile>
             <id>generate-models</id>
+            <properties>
+                <kommonitor.codegen.models></kommonitor.codegen.models>
+                <kommonitor.codegen.container-default-to-null>false</kommonitor.codegen.container-default-to-null>
+                <kommonitor.codegen.normalizer>REF_AS_PARENT_IN_ALLOF=true</kommonitor.codegen.normalizer>
+            </properties>
             <dependencies>
                 <dependency>
                     <groupId>org.openapitools</groupId>
@@ -605,10 +629,15 @@
                                     </inputSpec>
                                     <!-- target to generate java server code -->
                                     <generatorName>spring</generatorName>
+                                    <!-- Pinned 7.23.0 template restores JsonValue after oneOf normalization. -->
+                                    <templateDirectory>${project.basedir}/src/main/resources/specs/data-management/generator-templates</templateDirectory>
                                     <output>${project.basedir}</output>
                                     <modelPackage>de.hsbo.kommonitor.datamanagement.model</modelPackage>
                                     <generateModels>true</generateModels>
+                                    <modelsToGenerate>${kommonitor.codegen.models}</modelsToGenerate>
                                     <generateApis>false</generateApis>
+                                    <generateModelTests>false</generateModelTests>
+                                    <generateModelDocumentation>false</generateModelDocumentation>
                                     <minimalUpdate>true</minimalUpdate>
                                     <configHelp>false</configHelp>
                                     <generateSupportingFiles>false</generateSupportingFiles>
@@ -617,10 +646,11 @@
                                         <sourceFolder>src/main/java</sourceFolder>
                                         <dateLibrary>java8</dateLibrary>
                                         <serializableModel>true</serializableModel>
+                                        <containerDefaultToNull>${kommonitor.codegen.container-default-to-null}</containerDefaultToNull>
                                         <useSpringBoot3>true</useSpringBoot3>
                                         <hideGenerationTimestamp>true</hideGenerationTimestamp>
                                     </configOptions>
-                                    <openapiNormalizer>REF_AS_PARENT_IN_ALLOF=true</openapiNormalizer>
+                                    <openapiNormalizer>${kommonitor.codegen.normalizer}</openapiNormalizer>
                                 </configuration>
                             </execution>
                         </executions>
@@ -630,6 +660,9 @@
         </profile>
         <profile>
             <id>generate-api</id>
+            <properties>
+                <kommonitor.codegen.apis></kommonitor.codegen.apis>
+            </properties>
             <dependencies>
                 <dependency>
                     <groupId>org.openapitools</groupId>
@@ -692,6 +725,10 @@
                                     <modelPackage>de.hsbo.kommonitor.datamanagement.model</modelPackage>
                                     <generateModels>false</generateModels>
                                     <generateApis>true</generateApis>
+                                    <!-- Optional API selection for atomic partial contract materialization. -->
+                                    <apisToGenerate>${kommonitor.codegen.apis}</apisToGenerate>
+                                    <generateApiTests>false</generateApiTests>
+                                    <generateApiDocumentation>false</generateApiDocumentation>
 
                                     <configHelp>false</configHelp>
                                     <generateSupportingFiles>false</generateSupportingFiles>
@@ -702,6 +739,7 @@
                                         <dateLibrary>java8</dateLibrary>
                                         <useSpringBoot3>true</useSpringBoot3>
                                         <skipDefaultInterface>true</skipDefaultInterface>
+                                        <hideGenerationTimestamp>true</hideGenerationTimestamp>
                                         <useTags>true</useTags>
                                         <useResponseEntity>true</useResponseEntity>
                                     </configOptions>

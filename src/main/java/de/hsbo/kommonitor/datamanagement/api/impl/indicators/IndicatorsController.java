@@ -1,7 +1,12 @@
 package de.hsbo.kommonitor.datamanagement.api.impl.indicators;
 
+import de.hsbo.kommonitor.datamanagement.api.impl.webservice.management.OgcPublications;
 import de.hsbo.kommonitor.datamanagement.api.IndicatorsApi;
 import de.hsbo.kommonitor.datamanagement.api.impl.BasePathController;
+import de.hsbo.kommonitor.datamanagement.api.impl.accesscontrol.spatial.SpatialAccessGrantRepository;
+import de.hsbo.kommonitor.datamanagement.api.impl.accesscontrol.spatial.SpatialAccessResolver.ResultType;
+import de.hsbo.kommonitor.datamanagement.api.impl.indicators.joinspatialunits.IndicatorSpatialUnitsRepository;
+import de.hsbo.kommonitor.datamanagement.api.impl.spatialunits.SpatialAccessFilter;
 import de.hsbo.kommonitor.datamanagement.api.impl.database.LastModificationManager;
 import de.hsbo.kommonitor.datamanagement.api.impl.util.ApiUtils;
 import de.hsbo.kommonitor.datamanagement.api.impl.util.SimplifyGeometriesEnum;
@@ -26,6 +31,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.File;
@@ -36,6 +43,9 @@ import java.util.List;
 
 @Controller
 public class IndicatorsController extends BasePathController implements IndicatorsApi {
+    @Autowired private de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultAccess privateResults;
+    @Autowired private de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.ProducerAuthentication privateProducerAuthentication;
+
 
     private static final Logger LOG = LoggerFactory.getLogger(IndicatorsController.class);
 
@@ -48,6 +58,24 @@ public class IndicatorsController extends BasePathController implements Indicato
 
     @Autowired
     private ExportManager exportManager;
+
+    @Autowired
+    private SpatialAccessGrantRepository spatialAccessGrants;
+
+    @Autowired
+    private IndicatorSpatialUnitsRepository indicatorSpatialUnits;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    /** The export fallback applies only to a resolved subset. Keep lazy grants/rights in one transaction. */
+    private boolean hasSpatialSubset(String indicatorId, String spatialUnitId, AuthInfoProvider provider) {
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        transaction.setReadOnly(true);
+        return Boolean.TRUE.equals(transaction.execute(status -> SpatialAccessFilter.indicator(
+                indicatorSpatialUnits.findByIndicatorMetadataIdAndSpatialUnitId(indicatorId, spatialUnitId),
+                provider, SpatialAccessFilter.snapshot(spatialAccessGrants)).resultType() == ResultType.TEILMENGE));
+    }
     
     @Autowired
     private LastModificationManager lastModManager;
@@ -77,7 +105,7 @@ public class IndicatorsController extends BasePathController implements Indicato
                 return new ResponseEntity<>(HttpStatus.OK);
 
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
 
         return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -96,14 +124,14 @@ public class IndicatorsController extends BasePathController implements Indicato
 
         boolean isDeleted;
         try {
-            isDeleted = indicatorsManager.deleteIndicatorDatasetByIdAndDate(indicatorId, spatialUnitId, year, month, day);
+            isDeleted = OgcPublications.complete(() -> indicatorsManager.deleteIndicatorDatasetByIdAndDate(indicatorId, spatialUnitId, year, month, day));
             lastModManager.updateLastDatabaseModificationIndicators();
 
             if (isDeleted)
                 return new ResponseEntity<>(HttpStatus.OK);
 
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
 
         return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -119,14 +147,14 @@ public class IndicatorsController extends BasePathController implements Indicato
 
         boolean isDeleted;
         try {
-            isDeleted = indicatorsManager.deleteSingleIndicatorFeatureRecordsByFeatureId(indicatorId, spatialUnitId, featureId);
+            isDeleted = OgcPublications.complete(() -> indicatorsManager.deleteSingleIndicatorFeatureRecordsByFeatureId(indicatorId, spatialUnitId, featureId));
             lastModManager.updateLastDatabaseModificationIndicators();
 
             if (isDeleted)
                 return new ResponseEntity<>(HttpStatus.OK);
 
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
 
         return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -143,14 +171,14 @@ public class IndicatorsController extends BasePathController implements Indicato
 
         boolean isDeleted;
         try {
-            isDeleted = indicatorsManager.deleteSingleIndicatorFeatureRecordByFeatureId(indicatorId, spatialUnitId, featureId, featureRecordId);
+            isDeleted = OgcPublications.complete(() -> indicatorsManager.deleteSingleIndicatorFeatureRecordByFeatureId(indicatorId, spatialUnitId, featureId, featureRecordId));
             lastModManager.updateLastDatabaseModificationIndicators();
 
             if (isDeleted)
                 return new ResponseEntity<>(HttpStatus.OK);
 
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
 
         return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -163,6 +191,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             @P("indicatorId") String indicatorId,
             @P("spatialUnitId") String spatialUnitId,
             String format) {
+        try(var privateResultLease=privateResults.readLock()) {
         LOG.info("Received request to export indicators features for spatialUnitId '{}' and Id '{}' ",
                 spatialUnitId, indicatorId);
 
@@ -179,7 +208,7 @@ public class IndicatorsController extends BasePathController implements Indicato
                             SimplifyGeometriesEnum.ORIGINAL.toString(),
                             provider,
                             dataStore);
-            if (featureCollection.isEmpty()) {
+            if (featureCollection.isEmpty() && !privateResults.hasMarker(indicatorId,spatialUnitId) && !hasSpatialSubset(indicatorId, spatialUnitId, provider)) {
                 throw new Exception(String.format("No valid features could be retrieved for indicator %s and spatial unit %s.", indicatorId, spatialUnitId));
             }
 
@@ -202,7 +231,9 @@ public class IndicatorsController extends BasePathController implements Indicato
             if (dataStore != null) {
                 dataStore.dispose();
             }
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
+        }
+    
         }
     }
 
@@ -215,6 +246,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             BigDecimal month,
             BigDecimal day,
             String format) {
+        try(var privateResultLease=privateResults.readLock()) {
         AuthInfoProvider provider = authInfoProviderFactory.createAuthInfoProvider();
         DataStore dataStore = null;
 
@@ -232,7 +264,7 @@ public class IndicatorsController extends BasePathController implements Indicato
                             dataStore,
                             provider
                     );
-            if (featureCollection.isEmpty()) {
+            if (featureCollection.isEmpty() && !privateResults.hasMarker(indicatorId,spatialUnitId) && !hasSpatialSubset(indicatorId, spatialUnitId, provider)) {
                 throw new Exception(String.format("No valid features could be retrieved for indicator %s. and spatial unit %s for date %s-%s-%s.", indicatorId, spatialUnitId, year, month, day));
             }
 
@@ -255,7 +287,9 @@ public class IndicatorsController extends BasePathController implements Indicato
             if (dataStore != null) {
                 dataStore.dispose();
             }
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
+        }
+    
         }
     }
 
@@ -287,7 +321,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             indicatorMetadata = indicatorsManager.addIndicator(indicatorData);
             lastModManager.updateLastDatabaseModificationIndicators();
         } catch (Exception e1) {
-            return ApiUtils.createResponseEntityFromException(e1);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e1);
 
         }
 
@@ -321,7 +355,7 @@ public class IndicatorsController extends BasePathController implements Indicato
                 return new ResponseEntity<>(HttpStatus.OK);
 
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
 
         return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -352,7 +386,7 @@ public class IndicatorsController extends BasePathController implements Indicato
                     .body(JsonBytes);
 
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
     }
 
@@ -386,7 +420,7 @@ public class IndicatorsController extends BasePathController implements Indicato
                     .contentType(MediaType.parseMediaType("application/vnd.geo+json")).body(JsonBytes);
 
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
     }
 
@@ -411,7 +445,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             }
 
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
     }
 
@@ -431,7 +465,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             }
 
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
     }
 
@@ -451,7 +485,7 @@ public class IndicatorsController extends BasePathController implements Indicato
                 return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
             }
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
     }
 
@@ -473,7 +507,7 @@ public class IndicatorsController extends BasePathController implements Indicato
                 return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
             }
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
     }
 
@@ -497,7 +531,7 @@ public class IndicatorsController extends BasePathController implements Indicato
                 return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
             }
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
     }
 
@@ -505,15 +539,32 @@ public class IndicatorsController extends BasePathController implements Indicato
     @PreAuthorize("isAuthorizedForEntity(#indicatorId, 'indicator', 'editor')")
     public ResponseEntity updateIndicatorAsBody(
             @P("indicatorId") String indicatorId,
+            IndicatorPUTInputType indicatorData,
+            String xKommonitorProducerAuthorization) {
+        if(xKommonitorProducerAuthorization!=null && indicatorData.getPrivateResult()==null) {
+            try {
+                privateProducerAuthentication.authenticate(request.getHeader("Authorization"),xKommonitorProducerAuthorization);
+                throw de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.error(409);
+            }catch(Exception e){return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);}
+        }
+        return updateIndicatorAsBody(indicatorId, indicatorData);
+    }
+
+    @PreAuthorize("isAuthorizedForEntity(#indicatorId, 'indicator', 'editor')")
+    public ResponseEntity updateIndicatorAsBody(
+            @P("indicatorId") String indicatorId,
             IndicatorPUTInputType indicatorData) {
         LOG.info("Received request to update indicator features for indicator '{}'", indicatorId);
 
         try {
-            indicatorId = indicatorsManager.updateFeatures(indicatorData, indicatorId);
+            String requestedId = indicatorId;
+            indicatorId = OgcPublications.complete(() -> indicatorsManager.updateFeatures(indicatorData, requestedId));
             lastModManager.updateLastDatabaseModificationIndicators();
         } catch (Exception e1) {
             LOG.error("Error while updating indicator timeseries data.", e1);
-            return ApiUtils.createResponseEntityFromException(e1);
+            if (e1 instanceof de.hsbo.kommonitor.datamanagement.api.impl.webservice.management.OgcPublicationException)
+                return de.hsbo.kommonitor.datamanagement.api.impl.util.ApiUtils.createResponseEntityFromException(e1);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e1);
         }
 
         if (indicatorId != null) {
@@ -522,7 +573,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             try {
                 responseHeaders.setLocation(new URI(indicatorId));
             } catch (URISyntaxException e) {
-                return ApiUtils.createResponseEntityFromException(e);
+                return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
             }
 
             return new ResponseEntity<>(responseHeaders, HttpStatus.OK);
@@ -539,10 +590,11 @@ public class IndicatorsController extends BasePathController implements Indicato
         LOG.info("Received request to update indicator metadata for indicatorId '{}'", indicatorId);
 
         try {
-            indicatorId = indicatorsManager.updateMetadata(metadata, indicatorId);
+            String requestedId = indicatorId;
+            indicatorId = OgcPublications.complete(() -> indicatorsManager.updateMetadata(metadata, requestedId));
             lastModManager.updateLastDatabaseModificationIndicators();
         } catch (Exception e1) {
-            return ApiUtils.createResponseEntityFromException(e1);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e1);
 
         }
 
@@ -552,7 +604,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             try {
                 responseHeaders.setLocation(new URI(indicatorId));
             } catch (URISyntaxException e) {
-                return ApiUtils.createResponseEntityFromException(e);
+                return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
             }
 
             return new ResponseEntity<>(responseHeaders, HttpStatus.OK);
@@ -573,7 +625,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             update = indicatorsManager.updateIndicatorOrder(indicatorOrderArray);
             lastModManager.updateLastDatabaseModificationIndicators();
         } catch (Exception e1) {
-            return ApiUtils.createResponseEntityFromException(e1);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e1);
 
         }
 
@@ -594,10 +646,11 @@ public class IndicatorsController extends BasePathController implements Indicato
             PermissionLevelInputType indicatorData) {
         LOG.info("Received request to update indicator roles for indicatorId '{}' and spatialUnitId '{}'", indicatorId, spatialUnitId);
         try {
-            indicatorId = indicatorsManager.updateIndicatorPermissions(indicatorData, indicatorId, spatialUnitId);
+            String requestedId = indicatorId;
+            indicatorId = OgcPublications.complete(() -> indicatorsManager.updateIndicatorPermissions(indicatorData, requestedId, spatialUnitId));
             lastModManager.updateLastDatabaseModificationIndicators();
         } catch (Exception e1) {
-            return ApiUtils.createResponseEntityFromException(e1);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e1);
         }
 
         if (indicatorId != null) {
@@ -606,7 +659,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             try {
                 responseHeaders.setLocation(new URI(indicatorId));
             } catch (URISyntaxException e) {
-                return ApiUtils.createResponseEntityFromException(e);
+                return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
             }
             return new ResponseEntity<>(responseHeaders, HttpStatus.OK);
         } else {
@@ -621,10 +674,11 @@ public class IndicatorsController extends BasePathController implements Indicato
             PermissionLevelInputType indicatorData) {
         LOG.info("Received request to update indicator roles for indicatorId '{}'", indicatorId);
         try {
-            indicatorId = indicatorsManager.updateIndicatorPermissions(indicatorData, indicatorId);
+            String requestedId = indicatorId;
+            indicatorId = OgcPublications.complete(() -> indicatorsManager.updateIndicatorPermissions(indicatorData, requestedId));
             lastModManager.updateLastDatabaseModificationIndicators();
         } catch (Exception e1) {
-            return ApiUtils.createResponseEntityFromException(e1);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e1);
         }
 
         if (indicatorId != null) {
@@ -633,7 +687,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             try {
                 responseHeaders.setLocation(new URI(indicatorId));
             } catch (URISyntaxException e) {
-                return ApiUtils.createResponseEntityFromException(e);
+                return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
             }
             return new ResponseEntity<>(responseHeaders, HttpStatus.OK);
         } else {
@@ -650,7 +704,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             indicatorId = indicatorsManager.updateOwnership(indicatorData, indicatorId);
             lastModManager.updateLastDatabaseModificationIndicators();
         } catch (Exception e1) {
-            return ApiUtils.createResponseEntityFromException(e1);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e1);
         }
 
         if (indicatorId != null) {
@@ -659,7 +713,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             try {
                 responseHeaders.setLocation(new URI(indicatorId));
             } catch (URISyntaxException e) {
-                return ApiUtils.createResponseEntityFromException(e);
+                return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
             }
             return new ResponseEntity<>(responseHeaders, HttpStatus.OK);
         } else {
@@ -678,7 +732,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             indicatorId = indicatorsManager.updateOwnership(indicatorData, indicatorId, spatialUnitId);
             lastModManager.updateLastDatabaseModificationIndicators();
         } catch (Exception e1) {
-            return ApiUtils.createResponseEntityFromException(e1);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e1);
         }
 
         if (indicatorId != null) {
@@ -687,7 +741,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             try {
                 responseHeaders.setLocation(new URI(indicatorId));
             } catch (URISyntaxException e) {
-                return ApiUtils.createResponseEntityFromException(e);
+                return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
             }
             return new ResponseEntity<>(responseHeaders, HttpStatus.OK);
         } else {
@@ -706,10 +760,11 @@ public class IndicatorsController extends BasePathController implements Indicato
 		LOG.info("Received request to update single indicator feature database record for indicatorId '{}' and spatialUnitId '{}' and featureId '{}' and recordId '{}'", indicatorId, spatialUnitId, featureId, featureRecordId);
 
         try {
-            indicatorId = indicatorsManager.updateFeatureRecordByRecordId(indicatorFeatureRecordData, indicatorId, spatialUnitId, featureId, featureRecordId);
+            String requestedId = indicatorId;
+            indicatorId = OgcPublications.complete(() -> indicatorsManager.updateFeatureRecordByRecordId(indicatorFeatureRecordData, requestedId, spatialUnitId, featureId, featureRecordId));
             lastModManager.updateLastDatabaseModificationIndicators();
         } catch (Exception e1) {
-            return ApiUtils.createResponseEntityFromException(e1);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e1);
 
         }
 
@@ -719,7 +774,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             try {
                 responseHeaders.setLocation(new URI(indicatorId));
             } catch (URISyntaxException e) {
-                return ApiUtils.createResponseEntityFromException(e);
+                return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
             }
 
             return new ResponseEntity<>(responseHeaders, HttpStatus.OK);
@@ -749,7 +804,7 @@ public class IndicatorsController extends BasePathController implements Indicato
                             month, day, provider);
             return new ResponseEntity<>(indicatorFeatureProperties, HttpStatus.OK);
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
     }
 
@@ -767,7 +822,7 @@ public class IndicatorsController extends BasePathController implements Indicato
             List<IndicatorPropertiesWithoutGeomType> indicatorFeatureProperties = indicatorsManager.getIndicatorFeaturePropertiesWithoutGeometry(indicatorId, spatialUnitId, provider);
             return new ResponseEntity<>(indicatorFeatureProperties, HttpStatus.OK);
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
     }
     
@@ -779,7 +834,7 @@ public class IndicatorsController extends BasePathController implements Indicato
 			String featureId,
 			String simplifyGeometries) {
 
-		LOG.info("Received request to get single indicator feature database records for indicatorId '{}' and spatialUnitId '{}' and featureId '{}'",
+		LOG.debug("Received request to get single indicator feature database records for indicatorId '{}' and spatialUnitId '{}' and featureId '{}'",
                 indicatorId, spatialUnitId, featureId);
 
         AuthInfoProvider provider = authInfoProviderFactory.createAuthInfoProvider();
@@ -789,7 +844,7 @@ public class IndicatorsController extends BasePathController implements Indicato
 			return new ResponseEntity<>(indicatorFeatureProperties,
                     HttpStatus.OK);
         } catch (Exception e) {
-            return ApiUtils.createResponseEntityFromException(e);
+            return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
         }
 	}
 
@@ -802,7 +857,7 @@ public class IndicatorsController extends BasePathController implements Indicato
 			String featureRecordId,
 			String simplifyGeometries) {
 
-		LOG.info(
+		LOG.debug(
 				"Received request to get public single indicator feature records for datasetId '{}' and spatialUnitId '{}' and featureId '{}' and recordId '{}'",
 				indicatorId, spatialUnitId, featureId, featureRecordId);
 		AuthInfoProvider provider = authInfoProviderFactory.createAuthInfoProvider();
@@ -813,8 +868,9 @@ public class IndicatorsController extends BasePathController implements Indicato
 			return new ResponseEntity<>(indicatorFeatureProperties,
                     HttpStatus.OK);
 		} catch (Exception e) {
-			return ApiUtils.createResponseEntityFromException(e);
+			return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e);
 		}
 	}
 
-}
+
+    }

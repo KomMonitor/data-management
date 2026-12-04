@@ -2,11 +2,16 @@ package de.hsbo.kommonitor.datamanagement.api.impl.spatialunits;
 
 
 import de.hsbo.kommonitor.datamanagement.api.impl.accesscontrol.*;
+import de.hsbo.kommonitor.datamanagement.api.impl.accesscontrol.spatial.SpatialAccessTargetGuard;
+import de.hsbo.kommonitor.datamanagement.api.impl.accesscontrol.spatial.boundary.BoundaryAssignmentUpdater;
+import org.springframework.beans.factory.ObjectProvider;
 import de.hsbo.kommonitor.datamanagement.api.impl.exception.ResourceNotFoundException;
 import de.hsbo.kommonitor.datamanagement.api.impl.indicators.IndicatorsManager;
 import de.hsbo.kommonitor.datamanagement.api.impl.metadata.MetadataSpatialUnitsEntity;
 import de.hsbo.kommonitor.datamanagement.api.impl.util.DateTimeUtil;
+import de.hsbo.kommonitor.datamanagement.api.impl.webservice.management.LogicalOgcResource;
 import de.hsbo.kommonitor.datamanagement.api.impl.webservice.management.OGCWebServiceManager;
+import de.hsbo.kommonitor.datamanagement.api.impl.webservice.management.OgcPublications;
 import de.hsbo.kommonitor.datamanagement.auth.provider.AuthInfoProvider;
 import de.hsbo.kommonitor.datamanagement.features.management.ResourceTypeEnum;
 import de.hsbo.kommonitor.datamanagement.features.management.SpatialFeatureDatabaseHandler;
@@ -42,6 +47,12 @@ import java.util.stream.Collectors;
 @Repository
 @Component
 public class SpatialUnitsManager {
+    @Autowired private de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultAccess privateResults;
+
+
+    @Autowired
+    private de.hsbo.kommonitor.datamanagement.api.impl.accesscontrol.spatial.SpatialAccessGrantRepository spatialAccessGrants;
+
 
     private static Logger logger = LoggerFactory.getLogger(SpatialUnitsManager.class);
 
@@ -73,13 +84,65 @@ public class SpatialUnitsManager {
     private SpatialUnitHierarchyManager spatialUnitHierarchyManager;
 
     @Autowired
+    private SpatialAccessTargetGuard spatialAccessTargetGuard;
+
+    @Autowired
+    private de.hsbo.kommonitor.datamanagement.api.impl.accesscontrol.spatial.SpatialAccessLocks spatialAccessLocks;
+
+    @Autowired
     MessageResolver messageResolver;
+
+    @Autowired
+    private ObjectProvider<BoundaryAssignmentUpdater> boundaryAssignments;
+
+
+    @Autowired private org.springframework.transaction.PlatformTransactionManager spatialTransactionManager;
+    @Autowired private de.hsbo.kommonitor.datamanagement.auth.provider.AuthInfoProviderFactory authInfoProviderFactory;
+    @Autowired private de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultSpatialMaintenance spatialMaintenance;
+
+    @FunctionalInterface private interface SpatialWork<T> { T run() throws Exception; }
+    private static class SpatialWorkException extends RuntimeException { SpatialWorkException(Exception cause) { super(cause); } }
+
+    /** The template returns only after physical completion, lease release and Boundary.
+     * No outer private-result write lease may span that return and the short independent rebind. */
+    private <T> T spatialWrite(String level,SpatialWork<T> work) throws Exception {
+        var transaction=new org.springframework.transaction.support.TransactionTemplate(spatialTransactionManager);
+        var ticket=new de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultSpatialMaintenance.Ticket[1];
+        var boundary=new BoundaryAssignmentUpdater.Registration[1];
+        var actor=authInfoProviderFactory.createAuthInfoProvider();
+        try {
+            T result=transaction.execute(status->{
+                try {
+                    spatialAccessLocks.acquireGlobal();
+                    if(spatialAccessLocks.lockTargetRow(level)==null)throw new ResourceNotFoundException(HttpStatus.NOT_FOUND.value(),"Spatial unit dataset not found");
+                    try(var lease=privateResults.writeLock()) {
+                        ticket[0]=spatialMaintenance.prepare(level,actor);
+                        if(ticket[0]==null)throw new IllegalStateException("Spatial maintenance prepare returned no ticket");
+                        boundary[0]=BoundaryAssignmentUpdater.register(boundaryAssignments==null?null:boundaryAssignments.getIfAvailable(),level);
+                        if(!ticket[0].targets().isEmpty())spatialMaintenance.bindBoundary(ticket[0],boundary[0]);
+                        for (var target : ticket[0].targets()) {
+                            indicatorsManager.scheduleOgcPublication(target.indicator(), target.spatial());
+                        }
+                        return work.run();
+                    }
+                } catch(Exception failure) { throw new SpatialWorkException(failure); }
+            });
+            if(!ticket[0].targets().isEmpty())spatialMaintenance.completeAfterBoundary(ticket[0],actor,boundary[0]);
+            return result;
+        } catch(Exception failure) {
+            if(ticket[0]!=null) {
+                try { spatialMaintenance.fail(ticket[0]); }
+                catch(Exception closeFailure) { failure.addSuppressed(closeFailure); }
+            }
+            if(failure instanceof SpatialWorkException wrapped)throw (Exception)wrapped.getCause();
+            throw failure;
+        }
+    }
 
     public SpatialUnitOverviewType addSpatialUnit(SpatialUnitPOSTInputType featureData) throws Exception {
         String metadataId = null;
         String dbTableName = null;
         MetadataSpatialUnitsEntity metadataEntity = null;
-        boolean publishedAsService = false;
         try {
             String datasetName = featureData.getSpatialUnitLevel();
             logger.info("Trying to persist spatialUnit with name '{}'", datasetName);
@@ -112,8 +175,7 @@ public class SpatialUnitsManager {
 
             dbTableName = createFeatureTable(featureData.getGeoJsonString(), featureData.getPeriodOfValidity(), metadataId);
 
-            // handle OGC web service - null parameter is defaultStyle
-            publishedAsService = ogcServiceManager.publishDbLayerAsOgcService(dbTableName, datasetName, null, ResourceTypeEnum.SPATIAL_UNIT);
+            scheduleOgcPublication(metadataId);
 
             /*
              * set wms and wfs urls within metadata
@@ -146,10 +208,6 @@ public class SpatialUnitsManager {
                     ;
                 }
 
-                logger.info("Unpublish OGC services if exists");
-                if (publishedAsService) {
-                    ogcServiceManager.unpublishDbLayer(dbTableName, ResourceTypeEnum.SPATIAL_UNIT);
-                }
             } catch (Exception e2) {
                 logger.error("Error while deleting partially created georesource. Error message: {}", e.getMessage());
                 throw e;
@@ -176,6 +234,16 @@ public class SpatialUnitsManager {
             return owner;
         }
         return null;
+    }
+
+
+    private void scheduleOgcPublication(String datasetId) {
+        OgcPublications.schedule(ogcServiceManager, () -> {
+            var metadata = spatialUnitsMetadataRepo.findByDatasetId(datasetId);
+            return metadata == null ? null : new OgcPublications.Binding(metadata.getDbTableName(),
+                    metadata.getDatasetName(), new LogicalOgcResource(ResourceTypeEnum.SPATIAL_UNIT, datasetId,
+                    null, Boolean.TRUE.equals(metadata.isPublic())));
+        });
     }
 
     private void updateMetadataWithOgcServiceUrls(String metadataId, String dbTableName) {
@@ -282,7 +350,12 @@ public class SpatialUnitsManager {
         return entity;
     }
 
+    @org.springframework.transaction.annotation.Transactional(propagation=org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     public boolean deleteAllSpatialUnitFeaturesByDatasetById(String spatialUnitId) throws Exception {
+        return spatialWrite(spatialUnitId,()->deleteAllSpatialUnitFeaturesByDatasetByIdInTransaction(spatialUnitId));
+    }
+
+    private boolean deleteAllSpatialUnitFeaturesByDatasetByIdInTransaction(String spatialUnitId) throws Exception {
         logger.info("Trying to delete all spatialUnit features from dataset with datasetId '{}'", spatialUnitId);
         if (spatialUnitsMetadataRepo.existsByDatasetId(spatialUnitId)) {
             MetadataSpatialUnitsEntity metadataEntity = spatialUnitsMetadataRepo.findByDatasetId(spatialUnitId);
@@ -298,8 +371,7 @@ public class SpatialUnitsManager {
 
             spatialUnitsMetadataRepo.saveAndFlush(metadataEntity);
 
-            // handle OGC web service - null parameter is defaultStyle
-            ogcServiceManager.publishDbLayerAsOgcService(dbTableName, datasetName, null, ResourceTypeEnum.SPATIAL_UNIT);
+            scheduleOgcPublication(spatialUnitId);
 
             // as a new spatial unit feature table was generated, we must regenerate all views for all indicators that have 
             // the modified spatial unit
@@ -319,6 +391,14 @@ public class SpatialUnitsManager {
     }
 
     public boolean deleteSpatialUnitDatasetById(String spatialUnitId) throws Exception {
+        spatialAccessTargetGuard.assertDeletable(spatialUnitId);
+        BoundaryAssignmentUpdater.Registration boundaryUpdate = null;
+        try(var privateResultLease=privateResults.writeLock()) {
+        privateResults.rejectSpatialMutation(spatialUnitId);
+        // Deletion has no authorized complete replacement for historical or
+        // contributing reference dependencies. Determine those before any write.
+        spatialMaintenance.rejectUnrecoverableChange(spatialUnitId,authInfoProviderFactory.createAuthInfoProvider());
+        boundaryUpdate = BoundaryAssignmentUpdater.register(boundaryAssignments == null ? null : boundaryAssignments.getIfAvailable(), spatialUnitId);
         logger.info("Trying to delete spatialUnit dataset with datasetId '{}'", spatialUnitId);
         if (spatialUnitsMetadataRepo.existsByDatasetId(spatialUnitId)) {
             boolean success = true;
@@ -387,6 +467,9 @@ public class SpatialUnitsManager {
             logger.error("No spatialUnit dataset with datasetId '{}' was found in database. Delete request has no effect.", spatialUnitId);
             throw new ResourceNotFoundException(HttpStatus.NOT_FOUND.value(), "Tried to delete spatialUnit dataset, but no dataset existes with datasetId " + spatialUnitId);
         }
+        } finally {
+            if (boundaryUpdate != null) boundaryUpdate.close();
+        }
     }
 
     private MetadataSpatialUnitsEntity removeAnyLinkedRoles(MetadataSpatialUnitsEntity spatialUnitEntity) {
@@ -410,11 +493,20 @@ public class SpatialUnitsManager {
     }
 
     public boolean deleteSpatialUnitDatasetByIdAndDate(String spatialUnitId, BigDecimal year, BigDecimal month, BigDecimal day) throws ResourceNotFoundException, IOException {
+        try(var privateResultLease=privateResults.writeLock()) {
+        privateResults.rejectSpatialMutation(spatialUnitId);
         // TODO fill method
         return false;
+    
+        }
     }
 
+    @org.springframework.transaction.annotation.Transactional(propagation=org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     public String updateFeatures(SpatialUnitPUTInputType featureData, String spatialUnitId) throws Exception {
+        return spatialWrite(spatialUnitId,()->updateFeaturesInTransaction(featureData,spatialUnitId));
+    }
+
+    private String updateFeaturesInTransaction(SpatialUnitPUTInputType featureData, String spatialUnitId) throws Exception {
         logger.info("Trying to update spatialUnit features for datasetId '{}'", spatialUnitId);
         logger.info("isPartialUpdate is set to " + featureData.getIsPartialUpdate());
         if (spatialUnitsMetadataRepo.existsByDatasetId(spatialUnitId)) {
@@ -431,8 +523,7 @@ public class SpatialUnitsManager {
 
             spatialUnitsMetadataRepo.saveAndFlush(metadataEntity);
 
-            // handle OGC web service - null parameter is defaultStyle
-            ogcServiceManager.publishDbLayerAsOgcService(dbTableName, datasetName, null, ResourceTypeEnum.SPATIAL_UNIT);
+            scheduleOgcPublication(spatialUnitId);
 
 
             indicatorsManager.recreateAllViewsForSpatialUnitById(spatialUnitId);
@@ -451,9 +542,25 @@ public class SpatialUnitsManager {
     }
 
     public String updateMetadata(SpatialUnitPATCHInputType metadata, String spatialUnitId) throws Exception {
+        spatialAccessLocks.acquireGlobal();
+        spatialAccessLocks.lockTargetRow(spatialUnitId);
+        try(var privateResultLease=privateResults.writeLock()) {
         logger.info("Trying to update spatialUnit metadata for datasetId '{}'", spatialUnitId);
         if (spatialUnitsMetadataRepo.existsByDatasetId(spatialUnitId)) {
             MetadataSpatialUnitsEntity metadataEntity = spatialUnitsMetadataRepo.findByDatasetId(spatialUnitId);
+
+            // Only an effective CRS change alters the stored structural binding.
+            // Description and display-name maintenance retain the existing private-result write lease
+            // without blocking or rebuilding a private materialized result.
+            BigDecimal requestedSrid = metadata.getMetadata().getSridEPSG();
+            boolean crsChanged = requestedSrid != null && requestedSrid.intValue() != metadataEntity.getSridEpsg();
+            if (crsChanged) {
+                privateResults.rejectSpatialMutation(spatialUnitId);
+                // This PATCH changes metadata only; it does not transform stored
+                // geometries. It cannot rebind any affected private dependency.
+                spatialMaintenance.rejectUnrecoverableChange(spatialUnitId,authInfoProviderFactory.createAuthInfoProvider());
+            }
+            String previousName = metadataEntity.getDatasetName();
 
             /*
              * call DB tool to update features
@@ -461,11 +568,21 @@ public class SpatialUnitsManager {
             updateMetadata(metadata, metadataEntity);
 
             spatialUnitsMetadataRepo.saveAndFlush(metadataEntity);
+            // Preserve the preexisting unguarded mixed CRS/name update path.
+            // The display-name helper itself has no structural responsibility.
+            if (crsChanged) {
+                scheduleOgcPublication(spatialUnitId);
+            }
+            if (crsChanged && !java.util.Objects.equals(previousName, metadataEntity.getDatasetName())) {
+                indicatorsManager.recreateAllViewsForSpatialUnitById(spatialUnitId);
+            }
             return spatialUnitId;
         } else {
             logger.error("No spatialUnit dataset with datasetId '{}' was found in database. Update request has no effect.", spatialUnitId);
             throw new ResourceNotFoundException(HttpStatus.NOT_FOUND.value(),
                     "Tried to update spatialUnit metadata, but no dataset existes with datasetId " + spatialUnitId);
+        }
+    
         }
     }
 
@@ -478,6 +595,7 @@ public class SpatialUnitsManager {
             metadataEntity.setPublic(permissionLevels.getIsPublic());
 
             spatialUnitsMetadataRepo.saveAndFlush(metadataEntity);
+            scheduleOgcPublication(spatialUnitId);
             return spatialUnitId;
         } else {
             logger.error("No spatialUnit dataset with datasetId '{}' was found in database. Update request has no effect.", spatialUnitId);
@@ -516,7 +634,9 @@ public class SpatialUnitsManager {
         if (lastUpdate == null)
             lastUpdate = java.util.Calendar.getInstance().getTime();
         entity.setLastUpdate(lastUpdate);
-        entity.setSridEpsg(genericMetadata.getSridEPSG().intValue());
+        if (genericMetadata.getSridEPSG() != null) {
+            entity.setSridEpsg(genericMetadata.getSridEPSG().intValue());
+        }
         entity.setUpdateIntervall(genericMetadata.getUpdateInterval());
 
         entity.setOutlineLayer(metadata.getIsOutlineLayer());
@@ -558,7 +678,7 @@ public class SpatialUnitsManager {
 
         if (provider == null) {
             spatialUnitMeatadataEntities = spatialUnitsMetadataRepo.findAll().stream()
-                    .filter(MetadataSpatialUnitsEntity::isPublic)
+                    .filter(entity -> Boolean.TRUE.equals(entity.isPublic()))
                     .collect(Collectors.toList());
         } else {
             spatialUnitMeatadataEntities = spatialUnitsMetadataRepo.findAll().stream()
@@ -620,6 +740,11 @@ public class SpatialUnitsManager {
     }
 
     public String getAllSpatialUnitFeatures(String spatialUnitId, String simplifyGeometries, AuthInfoProvider provider) throws Exception {
+        return getAllSpatialUnitFeatures(spatialUnitId, simplifyGeometries, provider, null);
+    }
+
+    public String getAllSpatialUnitFeatures(String spatialUnitId, String simplifyGeometries, AuthInfoProvider provider,
+                                            Integer targetSrid) throws Exception {
         logger.info("Retrieving all spatialUnit Features from Dataset '{}'", spatialUnitId);
 
         if (spatialUnitsMetadataRepo.existsByDatasetId(spatialUnitId)) {
@@ -627,8 +752,9 @@ public class SpatialUnitsManager {
 
             String dbTableName = metadataEntity.getDbTableName();
 
-            String geoJson = SpatialFeatureDatabaseHandler.getAllFeatures(dbTableName, simplifyGeometries);
-            return geoJson;
+            return SpatialFeatureDatabaseHandler.getAllFeatures(dbTableName, simplifyGeometries,
+                    SpatialAccessFilter.spatialUnit(metadataEntity, provider, spatialAccessGrants),
+                    metadataEntity.getSridEpsg(), targetSrid);
 
         } else {
             logger.error("No spatialUnit dataset with datasetId '{}' was found in database. Get request has no effect.", spatialUnitId);
@@ -655,7 +781,7 @@ public class SpatialUnitsManager {
 
             String dbTableName = metadataEntity.getDbTableName();
 
-            String geoJson = SpatialFeatureDatabaseHandler.getValidFeatures(date, dbTableName, simplifyGeometries);
+            String geoJson = SpatialFeatureDatabaseHandler.getValidFeatures(date, dbTableName, simplifyGeometries, SpatialAccessFilter.spatialUnit(metadataEntity, provider, spatialAccessGrants));
             return geoJson;
 
         } else {
@@ -669,7 +795,7 @@ public class SpatialUnitsManager {
     private MetadataSpatialUnitsEntity fetchEntity(AuthInfoProvider provider, String spatialUnitId) throws ResourceNotFoundException {
         MetadataSpatialUnitsEntity metadataEntity = spatialUnitsMetadataRepo.findByDatasetId(spatialUnitId);
         if (provider == null) {
-            if (metadataEntity == null || !metadataEntity.isPublic()) {
+            if (metadataEntity == null || !Boolean.TRUE.equals(metadataEntity.isPublic())) {
                 throw new ResourceNotFoundException(HttpStatus.NOT_FOUND.value(), String.format("The requested resource '%s' " +
                         "was not found.", spatialUnitId));
             }
@@ -708,7 +834,7 @@ public class SpatialUnitsManager {
 
     public String getSingleSpatialUnitFeatureRecords(String spatialUnitId, String featureId, String simplifyGeometries,
                                                      AuthInfoProvider authInfoProvider) throws Exception {
-        logger.info("Retrieving single spatialUnit Feature records for Dataset '{}' and featureId '{}'", spatialUnitId, featureId);
+        logger.debug("Retrieving single spatialUnit Feature records for Dataset '{}' and featureId '{}'", spatialUnitId, featureId);
 
         if (spatialUnitsMetadataRepo.existsByDatasetId(spatialUnitId)) {
             MetadataSpatialUnitsEntity metadataEntity = fetchEntity(authInfoProvider, spatialUnitId);
@@ -716,7 +842,7 @@ public class SpatialUnitsManager {
             String dbTableName = metadataEntity.getDbTableName();
 
             String geoJson = SpatialFeatureDatabaseHandler.getSingleFeatureRecordsByFeatureId(dbTableName, featureId,
-                    simplifyGeometries);
+                    simplifyGeometries, SpatialAccessFilter.spatialUnit(metadataEntity, authInfoProvider, spatialAccessGrants));
             return geoJson;
 
         } else {
@@ -733,7 +859,7 @@ public class SpatialUnitsManager {
 
     public String getSingleSpatialUnitFeatureRecord(String spatialUnitId, String featureId, String featureRecordId,
                                                     String simplifyGeometries, AuthInfoProvider authInfoProvider) throws Exception {
-        logger.info(
+        logger.debug(
                 "Retrieving single spatialUnit Feature record for Dataset '{}' and featureId '{}' and recordId '{}'",
                 spatialUnitId, featureId, featureRecordId);
 
@@ -743,7 +869,7 @@ public class SpatialUnitsManager {
             String dbTableName = metadataEntity.getDbTableName();
 
             String geoJson = SpatialFeatureDatabaseHandler.getSingleFeatureRecordByRecordId(dbTableName, featureId,
-                    featureRecordId, simplifyGeometries);
+                    featureRecordId, simplifyGeometries, SpatialAccessFilter.spatialUnit(metadataEntity, authInfoProvider, spatialAccessGrants));
             return geoJson;
 
         } else {
@@ -754,7 +880,12 @@ public class SpatialUnitsManager {
         }
     }
 
+    @org.springframework.transaction.annotation.Transactional(propagation=org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     public boolean deleteSingleSpatialUnitFeatureRecordsByFeatureId(String spatialUnitId, String featureId) throws Exception {
+        return spatialWrite(spatialUnitId,()->deleteSingleSpatialUnitFeatureRecordsByFeatureIdInTransaction(spatialUnitId,featureId));
+    }
+
+    private boolean deleteSingleSpatialUnitFeatureRecordsByFeatureIdInTransaction(String spatialUnitId, String featureId) throws Exception {
         logger.info("Trying to delete single spatialUnit feature database records for dataset with datasetId '{}' and featureId '{}'", spatialUnitId, featureId);
         if (spatialUnitsMetadataRepo.existsByDatasetId(spatialUnitId)) {
             MetadataSpatialUnitsEntity metadataEntity = spatialUnitsMetadataRepo.findByDatasetId(spatialUnitId);
@@ -770,8 +901,7 @@ public class SpatialUnitsManager {
 
             spatialUnitsMetadataRepo.saveAndFlush(metadataEntity);
 
-            // handle OGC web service - null parameter is defaultStyle
-            ogcServiceManager.publishDbLayerAsOgcService(dbTableName, datasetName, null, ResourceTypeEnum.SPATIAL_UNIT);
+            scheduleOgcPublication(spatialUnitId);
 
             // as a new spatial unit feature table was generated, we must regenerate all views for all indicators that have 
             // the modified spatial unit
@@ -790,7 +920,13 @@ public class SpatialUnitsManager {
         }
     }
 
+    @org.springframework.transaction.annotation.Transactional(propagation=org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     public boolean deleteSingleSpatialUnitFeatureRecordByRecordId(String spatialUnitId, String featureId,
+                                                                  String featureRecordId) throws Exception {
+        return spatialWrite(spatialUnitId,()->deleteSingleSpatialUnitFeatureRecordByRecordIdInTransaction(spatialUnitId,featureId,featureRecordId));
+    }
+
+    private boolean deleteSingleSpatialUnitFeatureRecordByRecordIdInTransaction(String spatialUnitId, String featureId,
                                                                   String featureRecordId) throws Exception {
         logger.info("Trying to delete single spatialUnit feature database record for dataset with datasetId '{}' and featureId '{}' and recordId '{}'", spatialUnitId, featureId, featureRecordId);
         if (spatialUnitsMetadataRepo.existsByDatasetId(spatialUnitId)) {
@@ -807,8 +943,7 @@ public class SpatialUnitsManager {
 
             spatialUnitsMetadataRepo.saveAndFlush(metadataEntity);
 
-            // handle OGC web service - null parameter is defaultStyle
-            ogcServiceManager.publishDbLayerAsOgcService(dbTableName, datasetName, null, ResourceTypeEnum.SPATIAL_UNIT);
+            scheduleOgcPublication(spatialUnitId);
 
             // as a new spatial unit feature table was generated, we must regenerate all views for all indicators that have 
             // the modified spatial unit
@@ -827,8 +962,14 @@ public class SpatialUnitsManager {
         }
     }
 
+    @org.springframework.transaction.annotation.Transactional(propagation=org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     public String updateFeatureRecordByRecordId(String spatialUnitFeatureRecordData, String spatialUnitId,
-                                                String featureId, String featureRecordId) throws IOException, Exception {
+                                                String featureId, String featureRecordId) throws Exception {
+        return spatialWrite(spatialUnitId,()->updateFeatureRecordByRecordIdInTransaction(spatialUnitFeatureRecordData,spatialUnitId,featureId,featureRecordId));
+    }
+
+    private String updateFeatureRecordByRecordIdInTransaction(String spatialUnitFeatureRecordData, String spatialUnitId,
+                                                String featureId, String featureRecordId) throws Exception {
         logger.info("Trying to update single spatialUnit feature database record for dataset with datasetId '{}' and featureId '{}' and recordId '{}'", spatialUnitId, featureId, featureRecordId);
         if (spatialUnitsMetadataRepo.existsByDatasetId(spatialUnitId)) {
             MetadataSpatialUnitsEntity metadataEntity = spatialUnitsMetadataRepo.findByDatasetId(spatialUnitId);
@@ -844,8 +985,7 @@ public class SpatialUnitsManager {
 
             spatialUnitsMetadataRepo.saveAndFlush(metadataEntity);
 
-            // handle OGC web service - null parameter is defaultStyle
-            ogcServiceManager.publishDbLayerAsOgcService(dbTableName, datasetName, null, ResourceTypeEnum.SPATIAL_UNIT);
+            scheduleOgcPublication(spatialUnitId);
 
             // as a new spatial unit feature table was generated, we must regenerate all views for all indicators that have 
             // the modified spatial unit

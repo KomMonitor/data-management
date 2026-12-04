@@ -5,4 +5,8 @@
     <include file="db/changelog/kommonitor-changelog-5.2.0.xml"/>
     <include file="db/changelog/kommonitor-changelog-5.3.0.xml"/>
     <include file="db/changelog/kommonitor-changelog-6.0.0.xml"/>
+    <include file="db/changelog/kommonitor-changelog-b3-core.xml"/>
+    <include file="db/changelog/kommonitor-changelog-b3-boundary.xml"/>
+    <include file="db/changelog/kommonitor-changelog-b3-private-results.xml"/>
+    <include file="db/changelog/kommonitor-changelog-b3-legacy-srid.xml"/>
 </databaseChangeLog>

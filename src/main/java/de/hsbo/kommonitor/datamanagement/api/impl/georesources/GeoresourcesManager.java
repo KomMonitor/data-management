@@ -1,6 +1,10 @@
 package de.hsbo.kommonitor.datamanagement.api.impl.georesources;
 
 import java.io.IOException;
+import de.hsbo.kommonitor.datamanagement.api.impl.accesscontrol.spatial.SpatialAccessGrantRepository;
+import de.hsbo.kommonitor.datamanagement.api.impl.spatialunits.SpatialUnitsMetadataRepository;
+import de.hsbo.kommonitor.datamanagement.api.impl.spatialunits.SpatialAccessFilter;
+import de.hsbo.kommonitor.datamanagement.features.management.SpatialFeatureDatabaseHandler.FeatureFilter;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -28,7 +32,9 @@ import de.hsbo.kommonitor.datamanagement.api.impl.metadata.MetadataGeoresourcesE
 import de.hsbo.kommonitor.datamanagement.api.impl.scripts.ScriptManager;
 import de.hsbo.kommonitor.datamanagement.api.impl.util.DateTimeUtil;
 import de.hsbo.kommonitor.datamanagement.api.impl.util.SimplifyGeometriesEnum;
+import de.hsbo.kommonitor.datamanagement.api.impl.webservice.management.LogicalOgcResource;
 import de.hsbo.kommonitor.datamanagement.api.impl.webservice.management.OGCWebServiceManager;
+import de.hsbo.kommonitor.datamanagement.api.impl.webservice.management.OgcPublications;
 import de.hsbo.kommonitor.datamanagement.auth.provider.AuthInfoProvider;
 import de.hsbo.kommonitor.datamanagement.features.management.ResourceTypeEnum;
 import de.hsbo.kommonitor.datamanagement.features.management.SpatialFeatureDatabaseHandler;
@@ -39,6 +45,17 @@ import tools.jackson.databind.ObjectMapper;
 @Repository
 @Component
 public class GeoresourcesManager {
+    @Autowired
+    private SpatialAccessGrantRepository spatialAccessGrants;
+    @Autowired
+    private SpatialUnitsMetadataRepository spatialAccessUnits;
+
+    private FeatureFilter spatialFilter(String georesourceId, AuthInfoProvider provider, Date date) throws Exception {
+        return SpatialAccessFilter.georesource(georesourcesMetadataRepo.findByDatasetId(georesourceId),
+                provider, spatialAccessGrants, spatialAccessUnits,
+                date == null ? null : DateTimeUtil.toLocalDate(date));
+    }
+
 
 	private static final Logger LOG = LoggerFactory.getLogger(GeoresourcesManager.class);
 
@@ -79,7 +96,6 @@ public class GeoresourcesManager {
 	public GeoresourceOverviewType addGeoresource(GeoresourcePOSTInputType featureData) throws Exception {
 		String metadataId = null;
 		String dbTableName = null;
-		boolean publishedAsService = false;
 		try {
 			String datasetName = featureData.getDatasetName();
 			LOG.info("Trying to persist georesource with name '{}'", datasetName);
@@ -111,9 +127,7 @@ public class GeoresourcesManager {
 			dbTableName = createFeatureTable(featureData.getGeoJsonString(), featureData.getPeriodOfValidity(),
 					metadataId);
 
-			// handle OGC web service - null parameter is defaultStyle
-			publishedAsService = ogcServiceManager.publishDbLayerAsOgcService(dbTableName, datasetName, null,
-					ResourceTypeEnum.GEORESOURCE);
+			scheduleOgcPublication(metadataId);
 
 			/*
 			 * set wms and wfs urls within metadata
@@ -141,10 +155,6 @@ public class GeoresourcesManager {
 					SpatialFeatureDatabaseHandler.deleteFeatureTable(ResourceTypeEnum.GEORESOURCE, dbTableName);
 				}
 
-				LOG.info("Unpublish OGC services if exists");
-				if (publishedAsService) {
-					ogcServiceManager.unpublishDbLayer(dbTableName, ResourceTypeEnum.GEORESOURCE);
-				}
 			} catch (Exception e2) {
 				LOG.error("Error while deleting partially created georesource.", e2);
 				throw e;
@@ -152,6 +162,16 @@ public class GeoresourcesManager {
 			throw e;
 		}
 	}
+
+
+    private void scheduleOgcPublication(String datasetId) {
+        OgcPublications.schedule(ogcServiceManager, () -> {
+            var metadata = georesourcesMetadataRepo.findByDatasetId(datasetId);
+            return metadata == null ? null : new OgcPublications.Binding(metadata.getDbTableName(),
+                    metadata.getDatasetName(), new LogicalOgcResource(ResourceTypeEnum.GEORESOURCE, datasetId,
+                    null, Boolean.TRUE.equals(metadata.isPublic())));
+        });
+    }
 
 	private void updateMetadataWithOgcServiceUrls(String metadataId, String dbTableName) {
 		MetadataGeoresourcesEntity metadata = georesourcesMetadataRepo.findByDatasetId(metadataId);
@@ -287,9 +307,7 @@ public class GeoresourcesManager {
 
 			georesourcesMetadataRepo.saveAndFlush(georesourceEntity);
 
-			// handle OGC web service - null parameter is defaultStyle
-			ogcServiceManager.publishDbLayerAsOgcService(dbTableName, georesourceEntity.getDatasetName(), null,
-					ResourceTypeEnum.GEORESOURCE);
+			scheduleOgcPublication(georesourceId);
 
 			/*
 			 * set wms and wfs urls within metadata
@@ -444,7 +462,7 @@ public class GeoresourcesManager {
 		MetadataGeoresourcesEntity georesourceMetadataEntity = georesourcesMetadataRepo.findByDatasetId(georesourceId);
 
         if (authInfoProvider == null) {
-            if (georesourceMetadataEntity == null || !georesourceMetadataEntity.isPublic()) {
+            if (georesourceMetadataEntity == null || !Boolean.TRUE.equals(georesourceMetadataEntity.isPublic())) {
                 throw new ResourceNotFoundException(HttpStatus.NOT_FOUND.value(), String.format("The requested resource '%s' was not found.", georesourceId));
             }
         } else {
@@ -467,7 +485,7 @@ public class GeoresourcesManager {
 
 		String georesourceViewTableName = getGeoresourceTableName(georesourceId, null);
 
-		return SpatialFeatureDatabaseHandler.getAllGeoresourceFeatures(georesourceViewTableName, dataStore, simplifyGeometries);
+		return SpatialFeatureDatabaseHandler.getAllGeoresourceFeatures(georesourceViewTableName, dataStore, simplifyGeometries, spatialFilter(georesourceId, null, null));
 	}
 
 	public FeatureCollection getGeoresourceFeatureCollection(String georesourceId, String simplifyGeometries, AuthInfoProvider provider, DataStore dataStore) throws Exception {
@@ -475,7 +493,7 @@ public class GeoresourcesManager {
 
 		String georesourceViewTableName = getGeoresourceTableName(georesourceId, provider);
 
-		return SpatialFeatureDatabaseHandler.getAllGeoresourceFeatures(georesourceViewTableName, dataStore, simplifyGeometries);
+		return SpatialFeatureDatabaseHandler.getAllGeoresourceFeatures(georesourceViewTableName, dataStore, simplifyGeometries, spatialFilter(georesourceId, provider, null));
 	}
 
 	public FeatureCollection getValidGeoresourceFeatureCollection(String georesourceId, BigDecimal year, BigDecimal month, BigDecimal day, String simplifyGeometries, DataStore dataStore) throws Exception {
@@ -484,7 +502,7 @@ public class GeoresourcesManager {
 				georesourceId, date);
 
 		String dbTableName = getGeoresourceTableName(georesourceId, null);
-		return SpatialFeatureDatabaseHandler.getValidGeoresourceFeatures(date, dataStore, dbTableName, simplifyGeometries);
+		return SpatialFeatureDatabaseHandler.getValidGeoresourceFeatures(date, dataStore, dbTableName, simplifyGeometries, spatialFilter(georesourceId, null, date));
 	}
 
 	public FeatureCollection getValidGeoresourceFeatureCollection(String georesourceId, BigDecimal year, BigDecimal month, BigDecimal day, String simplifyGeometries, AuthInfoProvider provider, DataStore dataStore) throws Exception {
@@ -493,7 +511,7 @@ public class GeoresourcesManager {
 				georesourceId, date);
 
 		String dbTableName = getGeoresourceTableName(georesourceId, provider);
-		return SpatialFeatureDatabaseHandler.getValidGeoresourceFeatures(date, dataStore, dbTableName, simplifyGeometries);
+		return SpatialFeatureDatabaseHandler.getValidGeoresourceFeatures(date, dataStore, dbTableName, simplifyGeometries, spatialFilter(georesourceId, provider, date));
 	}
 
 	private Date getDate(BigDecimal year, BigDecimal month, BigDecimal day) {
@@ -509,7 +527,7 @@ public class GeoresourcesManager {
 	public String getAllGeoresourceFeatures(String georesourceId, String simplifyGeometries,
 			AuthInfoProvider authInfoProvider) throws Exception {
 		String dbTableName = getGeoresourceTableName(georesourceId, authInfoProvider);
-		return SpatialFeatureDatabaseHandler.getAllFeatures(dbTableName, simplifyGeometries);
+		return SpatialFeatureDatabaseHandler.getAllFeatures(dbTableName, simplifyGeometries, spatialFilter(georesourceId, authInfoProvider, null));
     }
 
     public String getAllGeoresourceFeatures_withoutGeometry(String georesourceId) throws Exception {
@@ -519,7 +537,7 @@ public class GeoresourcesManager {
 	public String getAllGeoresourceFeatures_withoutGeometry(String georesourceId, AuthInfoProvider authInfoProvider)
 			throws Exception {
 		String dbTableName = getGeoresourceTableName(georesourceId, authInfoProvider);
-		return SpatialFeatureDatabaseHandler.getAllFeatures_withoutGeometry(dbTableName);
+		return SpatialFeatureDatabaseHandler.getAllFeatures_withoutGeometry(dbTableName, spatialFilter(georesourceId, authInfoProvider, null));
 	}
 
     public String getValidGeoresourceFeatures(String georesourceId, BigDecimal year, BigDecimal month, BigDecimal day, String simplifyGeometries)
@@ -536,7 +554,7 @@ public class GeoresourcesManager {
                 date);
 
 		String dbTableName = getGeoresourceTableName(georesourceId, provider);
-		return SpatialFeatureDatabaseHandler.getValidFeatures(date, dbTableName, simplifyGeometries);
+		return SpatialFeatureDatabaseHandler.getValidFeatures(date, dbTableName, simplifyGeometries, spatialFilter(georesourceId, provider, date));
     }
 
     public String getValidGeoresourceFeatures_withoutGeometry(String georesourceId, BigDecimal year, BigDecimal month,
@@ -548,7 +566,7 @@ public class GeoresourcesManager {
                 date);
 
 		String dbTableName = getGeoresourceTableName(georesourceId, provider);
-		return SpatialFeatureDatabaseHandler.getValidFeatures_withoutGeometry(date, dbTableName);
+		return SpatialFeatureDatabaseHandler.getValidFeatures_withoutGeometry(date, dbTableName, spatialFilter(georesourceId, provider, date));
 	}
 
 	public String getValidGeoresourceFeatures_withoutGeometry(String georesourceId, BigDecimal year, BigDecimal month,
@@ -633,8 +651,7 @@ public class GeoresourcesManager {
 
 			georesourcesMetadataRepo.saveAndFlush(metadataEntity);
 
-			// handle OGC web service - null parameter is defaultStyle
-			ogcServiceManager.publishDbLayerAsOgcService(dbTableName, datasetName, null, ResourceTypeEnum.GEORESOURCE);
+			scheduleOgcPublication(georesourceId);
 
 			/*
 			 * set wms and wfs urls within metadata
@@ -681,6 +698,7 @@ public class GeoresourcesManager {
 			metadataEntity.setPublic(permissionLevelInput.getIsPublic());
 
 			georesourcesMetadataRepo.saveAndFlush(metadataEntity);
+			scheduleOgcPublication(georesourceId);
 			return georesourceId;
 		} else {
             LOG.error(
@@ -756,7 +774,7 @@ public class GeoresourcesManager {
 		LOG.info("Retrieving all public georesources metadata from db");
 
         List<MetadataGeoresourcesEntity> georesourcesMeatadataEntities = georesourcesMetadataRepo.findAll().stream()
-                .filter(MetadataGeoresourcesEntity::isPublic)
+                .filter(entity -> Boolean.TRUE.equals(entity.isPublic()))
                 .collect(Collectors.toList());
 
 		return generateSwaggerGeoresourcesMetadata(georesourcesMeatadataEntities);
@@ -804,7 +822,7 @@ public class GeoresourcesManager {
 		LOG.info("Retrieving all public georesources metadata from db");
 
 		List<MetadataGeoresourcesEntity> georesourcesMetadataEntities = georesourcesMetadataRepo.findAll().stream()
-				.filter(MetadataGeoresourcesEntity::isPublic)
+				.filter(entity -> Boolean.TRUE.equals(entity.isPublic()))
 				.toList();
 
 		List<MetadataGeoresourcesEntity> idFilteredList = georesourcesMetadataEntities.stream()
@@ -888,7 +906,7 @@ public class GeoresourcesManager {
 			MetadataGeoresourcesEntity metadataEntity = georesourcesMetadataRepo.findByDatasetId(georesourceId);
 
 			if (authInfoProvider == null) {
-                if (metadataEntity == null || !metadataEntity.isPublic()) {
+                if (metadataEntity == null || !Boolean.TRUE.equals(metadataEntity.isPublic())) {
                     throw new ResourceNotFoundException(HttpStatus.NOT_FOUND.value(), String.format("The requested resource '%s' was not found.", georesourceId));
                 }
             } else {
@@ -900,7 +918,7 @@ public class GeoresourcesManager {
 			String dbTableName = metadataEntity.getDbTableName();
 
             return SpatialFeatureDatabaseHandler.getSingleFeatureRecordByRecordId(dbTableName, featureId,
-                    featureRecordId, simplifyGeometries);
+                    featureRecordId, simplifyGeometries, spatialFilter(georesourceId, authInfoProvider, null));
 
 		} else {
 			LOG.error(
@@ -917,7 +935,7 @@ public class GeoresourcesManager {
 			MetadataGeoresourcesEntity metadataEntity = georesourcesMetadataRepo.findByDatasetId(georesourceId);
 
 			if (authInfoProvider == null) {
-                if (metadataEntity == null || !metadataEntity.isPublic()) {
+                if (metadataEntity == null || !Boolean.TRUE.equals(metadataEntity.isPublic())) {
                     throw new ResourceNotFoundException(HttpStatus.NOT_FOUND.value(), String.format("The requested resource '%s' was not found.", georesourceId));
                 }
             } else {
@@ -929,7 +947,7 @@ public class GeoresourcesManager {
 			String dbTableName = metadataEntity.getDbTableName();
 
             return SpatialFeatureDatabaseHandler.getSingleFeatureRecordsByFeatureId(dbTableName, featureId,
-                    simplifyGeometries);
+                    simplifyGeometries, spatialFilter(georesourceId, authInfoProvider, null));
 
 		} else {
 			LOG.error(
@@ -956,9 +974,7 @@ public class GeoresourcesManager {
 
 			georesourcesMetadataRepo.saveAndFlush(georesourceEntity);
 
-			// handle OGC web service - null parameter is defaultStyle
-			ogcServiceManager.publishDbLayerAsOgcService(dbTableName, georesourceEntity.getDatasetName(), null,
-					ResourceTypeEnum.GEORESOURCE);
+			scheduleOgcPublication(georesourceId);
 
 			/*
 			 * set wms and wfs urls within metadata
@@ -992,9 +1008,7 @@ public class GeoresourcesManager {
 
 			georesourcesMetadataRepo.saveAndFlush(georesourceEntity);
 
-			// handle OGC web service - null parameter is defaultStyle
-			ogcServiceManager.publishDbLayerAsOgcService(dbTableName, georesourceEntity.getDatasetName(), null,
-					ResourceTypeEnum.GEORESOURCE);
+			scheduleOgcPublication(georesourceId);
 
 			/*
 			 * set wms and wfs urls within metadata
@@ -1028,8 +1042,7 @@ public class GeoresourcesManager {
 
 			georesourcesMetadataRepo.saveAndFlush(metadataEntity);
 
-			// handle OGC web service - null parameter is defaultStyle
-			ogcServiceManager.publishDbLayerAsOgcService(dbTableName, datasetName, null, ResourceTypeEnum.GEORESOURCE);
+			scheduleOgcPublication(georesourceId);
 
 			/*
 			 * set wms and wfs urls within metadata
@@ -1051,7 +1064,7 @@ public class GeoresourcesManager {
 			MetadataGeoresourcesEntity metadataEntity = georesourcesMetadataRepo.findByDatasetId(georesourceId);
 
 			if (authInfoProvider == null) {
-				if (metadataEntity == null || !metadataEntity.isPublic()) {
+				if (metadataEntity == null || !Boolean.TRUE.equals(metadataEntity.isPublic())) {
 					throw new ResourceNotFoundException(HttpStatus.NOT_FOUND.value(), String.format("The requested resource '%s' was not found.", georesourceId));
 				}
 			} else {

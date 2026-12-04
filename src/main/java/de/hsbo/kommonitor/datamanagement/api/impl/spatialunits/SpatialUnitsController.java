@@ -1,5 +1,8 @@
 package de.hsbo.kommonitor.datamanagement.api.impl.spatialunits;
 
+import de.hsbo.kommonitor.datamanagement.api.impl.webservice.management.OgcPublications;
+import de.hsbo.kommonitor.datamanagement.api.impl.accesscontrol.spatial.SpatialAccessGrantException;
+
 import de.hsbo.kommonitor.datamanagement.api.SpatialUnitsApi;
 import de.hsbo.kommonitor.datamanagement.api.impl.BasePathController;
 import de.hsbo.kommonitor.datamanagement.api.impl.database.LastModificationManager;
@@ -62,7 +65,7 @@ public class SpatialUnitsController extends BasePathController implements Spatia
 
 		SpatialUnitOverviewType spatialUnitMetadata;
 		try {
-			spatialUnitMetadata = spatialUnitsManager.addSpatialUnit(featureData);
+			spatialUnitMetadata = OgcPublications.complete(() -> spatialUnitsManager.addSpatialUnit(featureData));
 			lastModManager.updateLastDatabaseModificationSpatialUnits();
 		} catch (ValidationException e) {
 			throw e;
@@ -94,7 +97,7 @@ public class SpatialUnitsController extends BasePathController implements Spatia
 
 		boolean isDeleted;
 		try {
-			isDeleted = spatialUnitsManager.deleteAllSpatialUnitFeaturesByDatasetById(spatialUnitId);
+			isDeleted = OgcPublications.complete(() -> spatialUnitsManager.deleteAllSpatialUnitFeaturesByDatasetById(spatialUnitId));
 			lastModManager.updateLastDatabaseModificationSpatialUnits();
 
 			if (isDeleted)
@@ -120,6 +123,8 @@ public class SpatialUnitsController extends BasePathController implements Spatia
 			if (isDeleted)
 				return new ResponseEntity<>(HttpStatus.OK);
 
+		} catch (SpatialAccessGrantException e) {
+			return ResponseEntity.status(e.getStatus()).body(e.body());
 		} catch (Exception e) {
 			return ApiUtils.createResponseEntityFromException(e);
 		}
@@ -160,7 +165,7 @@ public class SpatialUnitsController extends BasePathController implements Spatia
 
 		boolean isDeleted;
 		try {
-			isDeleted = spatialUnitsManager.deleteSingleSpatialUnitFeatureRecordsByFeatureId(spatialUnitId, featureId);
+			isDeleted = OgcPublications.complete(() -> spatialUnitsManager.deleteSingleSpatialUnitFeatureRecordsByFeatureId(spatialUnitId, featureId));
 			lastModManager.updateLastDatabaseModificationSpatialUnits();
 
 			if (isDeleted)
@@ -183,7 +188,7 @@ public class SpatialUnitsController extends BasePathController implements Spatia
 
 		boolean isDeleted;
 		try {
-			isDeleted = spatialUnitsManager.deleteSingleSpatialUnitFeatureRecordByRecordId(spatialUnitId, featureId, featureRecordId);
+			isDeleted = OgcPublications.complete(() -> spatialUnitsManager.deleteSingleSpatialUnitFeatureRecordByRecordId(spatialUnitId, featureId, featureRecordId));
 			lastModManager.updateLastDatabaseModificationSpatialUnits();
 
 			if (isDeleted)
@@ -246,13 +251,13 @@ public class SpatialUnitsController extends BasePathController implements Spatia
 	@PreAuthorize("isAuthorizedForEntity(#spatialUnitId, 'spatialunit', 'viewer')")
 	public ResponseEntity<byte[]> getAllSpatialUnitFeaturesById(
 			@P("spatialUnitId") String spatialUnitId,
-			String simplifyGeometries) {
+			Integer targetSrid, String simplifyGeometries) {
 		logger.info("Received request to get spatialUnit features for datasetId '{}' and simplifyGeometries parameter '{}'", spatialUnitId, simplifyGeometries);
 
 		AuthInfoProvider authInfoProvider = authInfoProviderFactory.createAuthInfoProvider();
 
 		try {
-			String geoJsonFeatures = spatialUnitsManager.getAllSpatialUnitFeatures(spatialUnitId, simplifyGeometries, authInfoProvider);
+			String geoJsonFeatures = spatialUnitsManager.getAllSpatialUnitFeatures(spatialUnitId, simplifyGeometries, authInfoProvider, targetSrid);
 			String fileName = "SpatialUnitFeatures_" + spatialUnitId + "_all.json";
 
 			HttpHeaders headers = new HttpHeaders();
@@ -274,7 +279,7 @@ public class SpatialUnitsController extends BasePathController implements Spatia
 			@P("spatialUnitId") String spatialUnitId,
 			String featureId,
 			String simplifyGeometries) {
-		logger.info("Received request to get single spatial unit feature records for datasetId '{}' and featureId '{}'",
+		logger.debug("Received request to get single spatial unit feature records for datasetId '{}' and featureId '{}'",
 				spatialUnitId, featureId);
 
 		AuthInfoProvider authInfoProvider = authInfoProviderFactory.createAuthInfoProvider();
@@ -304,7 +309,7 @@ public class SpatialUnitsController extends BasePathController implements Spatia
 			String featureId,
 			String featureRecordId,
 			String simplifyGeometries) {
-		logger.info(
+		logger.debug(
 				"Received request to get single georesource feature record for datasetId '{}' and featureId '{}' and recordId '{}'",
 				spatialUnitId, featureId, featureRecordId);
 		
@@ -384,7 +389,8 @@ public class SpatialUnitsController extends BasePathController implements Spatia
 		logger.info("Received request to update spatial unit features for datasetName '{}'", spatialUnitId);
 
 		try {
-			spatialUnitId = spatialUnitsManager.updateFeatures(featureData, spatialUnitId);
+			String requestedId = spatialUnitId;
+			spatialUnitId = OgcPublications.complete(() -> spatialUnitsManager.updateFeatures(featureData, requestedId));
 			lastModManager.updateLastDatabaseModificationSpatialUnits();
 		} catch (Exception e1) {
 			return ApiUtils.createResponseEntityFromException(e1);
@@ -415,9 +421,13 @@ public class SpatialUnitsController extends BasePathController implements Spatia
 		logger.info("Received request to update spatial unit metadata for datasetName '{}'", spatialUnitId);
 
 		try {
-			spatialUnitId = spatialUnitsManager.updateMetadata(metadata, spatialUnitId);
+			String requestedId = spatialUnitId;
+			spatialUnitId = OgcPublications.complete(() -> spatialUnitsManager.updateMetadata(metadata, requestedId));
 			lastModManager.updateLastDatabaseModificationSpatialUnits();
 		} catch (Exception e1) {
+			if (e1 instanceof de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.PrivateResultException) {
+				return de.hsbo.kommonitor.datamanagement.api.impl.indicators.privateResults.PrivateResultWire.response(e1);
+			}
 			return ApiUtils.createResponseEntityFromException(e1);
 
 		}
@@ -448,7 +458,8 @@ public class SpatialUnitsController extends BasePathController implements Spatia
 		logger.info("Received request to update single spatial unit feature database record for datasetId '{}' and featureId '{}' and recordId '{}'", spatialUnitId, featureId, featureRecordId);
 
 		try {
-			spatialUnitId = spatialUnitsManager.updateFeatureRecordByRecordId(spatialUnitFeatureRecordData, spatialUnitId, featureId, featureRecordId);
+			String requestedId = spatialUnitId;
+			spatialUnitId = OgcPublications.complete(() -> spatialUnitsManager.updateFeatureRecordByRecordId(spatialUnitFeatureRecordData, requestedId, featureId, featureRecordId));
 			lastModManager.updateLastDatabaseModificationSpatialUnits();
 		} catch (Exception e1) {
 			return ApiUtils.createResponseEntityFromException(e1);
@@ -478,7 +489,8 @@ public class SpatialUnitsController extends BasePathController implements Spatia
 			PermissionLevelInputType permissionLevelInputType) {
 		 logger.info("Received request to update spatial unit roles for spatialUnitId '{}'", spatialUnitId);
         try {
-            spatialUnitId = spatialUnitsManager.updatePermissionLevels(permissionLevelInputType, spatialUnitId);
+            String requestedId = spatialUnitId;
+            spatialUnitId = OgcPublications.complete(() -> spatialUnitsManager.updatePermissionLevels(permissionLevelInputType, requestedId));
             lastModManager.updateLastDatabaseModificationSpatialUnits();
         } catch (Exception e1) {
             return ApiUtils.createResponseEntityFromException(e1);
