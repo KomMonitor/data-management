@@ -1,5 +1,6 @@
 package de.hsbo.kommonitor.datamanagement.api.impl.accesscontrol;
 
+import de.hsbo.kommonitor.datamanagement.api.impl.RestrictedEntity;
 import de.hsbo.kommonitor.datamanagement.api.impl.exception.ApiException;
 import de.hsbo.kommonitor.datamanagement.api.impl.exception.KeycloakException;
 import de.hsbo.kommonitor.datamanagement.api.impl.exception.ResourceNotFoundException;
@@ -504,11 +505,18 @@ public class OrganizationalUnitManager {
      * that organizational unit are replaced by the requested ones; grants of other organizational units
      * and datasets not listed stay untouched. The whole batch runs in the surrounding transaction, so a
      * failure on any entry rolls back the entire request.
+     * <p>
+     * For every addressed dataset it is verified that the requesting user is allowed to manage the
+     * dataset's permissions. A user lacking that permission for any dataset in the batch aborts the whole
+     * request with HTTP 403.
      *
+     * @param orgaPermissions the batch of per-organizational-unit permission patches
+     * @param provider        provides the authorization information of the requesting user
      * @return the resulting permission overview of every updated organizational unit
      */
     public List<OrganizationalUnitPermissionOverviewType> updateOrganizationalUnitPermissions(
-            List<OrganizationalUnitPermissionInputType> orgaPermissions) throws ResourceNotFoundException {
+            List<OrganizationalUnitPermissionInputType> orgaPermissions, AuthInfoProvider provider)
+            throws ApiException {
         List<OrganizationalUnitPermissionOverviewType> result = new ArrayList<>();
         if (orgaPermissions == null) {
             return result;
@@ -534,13 +542,13 @@ public class OrganizationalUnitManager {
             OrganizationalUnitPermissionInputTypePermissions permissions = entry.getPermissions();
             if (permissions != null) {
                 applyDatasetPermissions(organizationalUnitId, permissions.getGeoresources(),
-                        ResourceType.GEORESOURCES);
+                        ResourceType.GEORESOURCES, provider);
                 applyDatasetPermissions(organizationalUnitId, permissions.getSpatialunits(),
-                        ResourceType.SPATIALUNITS);
+                        ResourceType.SPATIALUNITS, provider);
                 applyDatasetPermissions(organizationalUnitId, permissions.getIndicators(),
-                        ResourceType.INDICATORS);
+                        ResourceType.INDICATORS, provider);
                 applyIndicatorSpatialUnitPermissions(organizationalUnitId,
-                        permissions.getIndicatorspatialunits());
+                        permissions.getIndicatorspatialunits(), provider);
             }
 
             result.add(getOrganizationalUnitPermissionsById(organizationalUnitId, null));
@@ -550,7 +558,8 @@ public class OrganizationalUnitManager {
 
     private void applyDatasetPermissions(String organizationalUnitId,
             List<OrganizationalUnitPermissionInputElementType> elements,
-            ResourceType resourceType) throws ResourceNotFoundException {
+            ResourceType resourceType, AuthInfoProvider provider)
+            throws ApiException {
         if (elements == null) {
             return;
         }
@@ -566,6 +575,7 @@ public class OrganizationalUnitManager {
                     if (dataset == null) {
                         throw datasetNotFound("georesource", datasetId);
                     }
+                    checkDatasetAdministrationPermission(dataset, provider, "georesource", datasetId);
                     dataset.setPermissions(mergePermissions(
                             dataset.getPermissions(), organizationalUnitId, element.getPermissions()));
                     georesourcesMetadataRepository.saveAndFlush(dataset);
@@ -575,6 +585,7 @@ public class OrganizationalUnitManager {
                     if (dataset == null) {
                         throw datasetNotFound("spatial unit", datasetId);
                     }
+                    checkDatasetAdministrationPermission(dataset, provider, "spatial unit", datasetId);
                     dataset.setPermissions(mergePermissions(
                             dataset.getPermissions(), organizationalUnitId, element.getPermissions()));
                     spatialUnitsMetadataRepository.saveAndFlush(dataset);
@@ -584,6 +595,7 @@ public class OrganizationalUnitManager {
                     if (dataset == null) {
                         throw datasetNotFound("indicator", datasetId);
                     }
+                    checkDatasetAdministrationPermission(dataset, provider, "indicator", datasetId);
                     dataset.setPermissions(mergePermissions(
                             dataset.getPermissions(), organizationalUnitId, element.getPermissions()));
                     indicatorsMetadataRepository.saveAndFlush(dataset);
@@ -595,7 +607,8 @@ public class OrganizationalUnitManager {
     }
 
     private void applyIndicatorSpatialUnitPermissions(String organizationalUnitId,
-            List<OrganizationalUnitPermissionInputSpatialUnitElementType> elements) throws ResourceNotFoundException {
+            List<OrganizationalUnitPermissionInputSpatialUnitElementType> elements, AuthInfoProvider provider)
+            throws ApiException {
         if (elements == null) {
             return;
         }
@@ -613,10 +626,33 @@ public class OrganizationalUnitManager {
                         "Tried to update permissions, but no indicator/spatial-unit combination exists for indicator "
                                 + indicatorId + " and spatialUnit " + spatialUnitId);
             }
+            checkDatasetAdministrationPermission(join, provider, "indicator/spatial-unit",
+                    indicatorId + "/" + spatialUnitId);
             join.setPermissions(mergePermissions(
                     join.getPermissions(), organizationalUnitId, element.getPermissions()));
             indicatorSpatialUnitsRepository.saveAndFlush(join);
         }
+    }
+
+    /**
+     * Ensures the requesting user may manage the permissions of the given dataset.
+     *
+     * @param dataset the dataset whose owning group governs the permission
+     * @param provider authorization information of the requesting user
+     * @param datasetType human-readable dataset type used in the error message
+     * @param datasetId identifier of the dataset used in the error message
+     * @throws ApiException HTTP 403 if the user is not allowed to manage the dataset's permissions
+     */
+    private void checkDatasetAdministrationPermission(RestrictedEntity dataset, AuthInfoProvider provider,
+            String datasetType, String datasetId) throws ApiException {
+        if (provider != null && provider.checkPermissions(dataset, PermissionLevelType.CREATOR)) {
+            return;
+        }
+        LOG.warn("Requesting user is not allowed to administer permissions for {} dataset '{}'.",
+                datasetType, datasetId);
+        throw new ApiException(HttpStatus.FORBIDDEN.value(),
+                String.format("The requesting user is not allowed to change permissions for %s dataset %s.", datasetType, datasetId)
+        );
     }
 
     /**

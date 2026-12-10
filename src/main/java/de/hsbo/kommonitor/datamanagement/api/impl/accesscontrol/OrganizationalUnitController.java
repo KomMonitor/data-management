@@ -248,15 +248,17 @@ public class OrganizationalUnitController extends BasePathController implements 
         }
     }
 
-    @PreAuthorize("isAuthorizedForAdminOperations()")
+    @PreAuthorize("hasRequiredPermissionLevel('creator', 'resources')")
     @Override
     public ResponseEntity<List<OrganizationalUnitPermissionOverviewType>> updateOrganizationalUnitPermissions(
             List<OrganizationalUnitPermissionInputType> organizationalUnitPermissionData) {
         LOG.info("Received request to update dataset permissions for {} organizationalUnit(s)",
                 organizationalUnitPermissionData != null ? organizationalUnitPermissionData.size() : 0);
+        AuthInfoProvider provider = authInfoProviderFactory.createAuthInfoProvider();
         try {
             List<OrganizationalUnitPermissionOverviewType> updated =
-                    organizationalUnitManager.updateOrganizationalUnitPermissions(organizationalUnitPermissionData);
+                    organizationalUnitManager.updateOrganizationalUnitPermissions(
+                            organizationalUnitPermissionData, provider);
             lastModManager.updateLastDatabaseModificationAccessControl();
             lastModManager.updateLastDatabaseModificationResources();
             return new ResponseEntity<>(updated, HttpStatus.OK);

@@ -1,5 +1,6 @@
 package de.hsbo.kommonitor.datamanagement.api.impl.accesscontrol;
 
+import de.hsbo.kommonitor.datamanagement.api.impl.exception.ApiException;
 import de.hsbo.kommonitor.datamanagement.api.impl.exception.ResourceNotFoundException;
 import de.hsbo.kommonitor.datamanagement.api.impl.georesources.GeoresourcesMetadataRepository;
 import de.hsbo.kommonitor.datamanagement.api.impl.indicators.IndicatorsMetadataRepository;
@@ -17,6 +18,7 @@ import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitPermissionInput
 import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitPermissionOverviewElementType;
 import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitPermissionOverviewSpatialUnitElementType;
 import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitPermissionOverviewType;
+import de.hsbo.kommonitor.datamanagement.auth.provider.AuthInfoProvider;
 import de.hsbo.kommonitor.datamanagement.model.PermissionLevelType;
 import de.hsbo.kommonitor.datamanagement.model.ResourceType;
 import org.junit.jupiter.api.Test;
@@ -38,7 +40,6 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -239,7 +240,7 @@ public class OrganizationalUnitPermissionsTest {
         when(permissionManager.retrievePermissions(List.of(newPermId))).thenReturn(List.of(newPerm));
 
         manager.updateOrganizationalUnitPermissions(List.of(
-                patch(OU_ID, permissions().georesources(List.of(element(datasetId, newPermId))))));
+                patch(OU_ID, permissions().georesources(List.of(element(datasetId, newPermId))))), authorizedProvider());
 
         Collection<PermissionEntity> saved = capturedGeoresourcePermissions(dataset);
         assertEquals(Set.of(foreignPerm, newPerm), new HashSet<>(saved),
@@ -258,7 +259,7 @@ public class OrganizationalUnitPermissionsTest {
         when(georesourcesMetadataRepository.findByDatasetId(datasetId)).thenReturn(dataset);
 
         manager.updateOrganizationalUnitPermissions(List.of(
-                patch(OU_ID, permissions().georesources(List.of(element(datasetId))))));
+                patch(OU_ID, permissions().georesources(List.of(element(datasetId))))), authorizedProvider());
 
         Collection<PermissionEntity> saved = capturedGeoresourcePermissions(dataset);
         assertEquals(Set.of(foreignGrant), new HashSet<>(saved),
@@ -288,7 +289,7 @@ public class OrganizationalUnitPermissionsTest {
                         List.of(UUID.fromString(newPermId)));
 
         manager.updateOrganizationalUnitPermissions(List.of(
-                patch(OU_ID, permissions().indicatorspatialunits(List.of(element)))));
+                patch(OU_ID, permissions().indicatorspatialunits(List.of(element)))), authorizedProvider());
 
         ArgumentCaptor<Collection<PermissionEntity>> captor = permissionCaptor();
         verify(joinEntity).setPermissions(captor.capture());
@@ -309,7 +310,8 @@ public class OrganizationalUnitPermissionsTest {
 
         assertThrows(ResourceNotFoundException.class, () ->
                 manager.updateOrganizationalUnitPermissions(List.of(
-                        patch(OU_ID, permissions().georesources(List.of(element(datasetId, foreignPermId)))))));
+                        patch(OU_ID, permissions().georesources(List.of(element(datasetId, foreignPermId))))),
+                        authorizedProvider()));
     }
 
     @Test
@@ -318,7 +320,7 @@ public class OrganizationalUnitPermissionsTest {
 
         assertThrows(ResourceNotFoundException.class, () ->
                 manager.updateOrganizationalUnitPermissions(List.of(
-                        patch(OU_ID, permissions().georesources(List.of())))));
+                        patch(OU_ID, permissions().georesources(List.of()))), authorizedProvider()));
     }
 
     @Test
@@ -330,7 +332,7 @@ public class OrganizationalUnitPermissionsTest {
 
         assertThrows(ResourceNotFoundException.class, () ->
                 manager.updateOrganizationalUnitPermissions(List.of(
-                        patch(OU_ID, permissions().georesources(List.of(element(datasetId)))))));
+                        patch(OU_ID, permissions().georesources(List.of(element(datasetId))))), authorizedProvider()));
     }
 
     @Test
@@ -342,10 +344,48 @@ public class OrganizationalUnitPermissionsTest {
         when(georesourcesMetadataRepository.findByDatasetId(datasetId)).thenReturn(dataset);
 
         List<OrganizationalUnitPermissionOverviewType> result = manager.updateOrganizationalUnitPermissions(List.of(
-                patch(OU_ID, permissions().georesources(List.of(element(datasetId))))));
+                patch(OU_ID, permissions().georesources(List.of(element(datasetId))))), authorizedProvider());
 
         assertEquals(1, result.size(), "one overview per patched organizational unit");
         assertEquals(OU_ID, result.get(0).getOrganizationalUnitId());
+    }
+
+    @Test
+    public void patchDeniedWhenUserLacksCreatorPermissionOnDataset() {
+        stubOuFound();
+
+        String datasetId = UUID.randomUUID().toString();
+        MetadataGeoresourcesEntity dataset = georesource(datasetId, "Schulen");
+        when(georesourcesMetadataRepository.findByDatasetId(datasetId)).thenReturn(dataset);
+
+        // No creator-level permission on the dataset (checkPermissions returns false by default).
+        AuthInfoProvider provider = mock(AuthInfoProvider.class);
+
+        assertThrows(ApiException.class, () ->
+                manager.updateOrganizationalUnitPermissions(List.of(
+                        patch(OU_ID, permissions().georesources(List.of(element(datasetId))))), provider));
+
+        // The dataset must not be modified when administration permission is missing.
+        verify(dataset, org.mockito.Mockito.never()).setPermissions(org.mockito.ArgumentMatchers.anyCollection());
+    }
+
+    @Test
+    public void patchAllowedWithCreatorPermissionOnDataset() throws Exception {
+        stubOuFound();
+
+        String datasetId = UUID.randomUUID().toString();
+        MetadataGeoresourcesEntity dataset = georesource(datasetId, "Schulen");
+        when(georesourcesMetadataRepository.findByDatasetId(datasetId)).thenReturn(dataset);
+
+        // Holds creator-level permission on this dataset.
+        AuthInfoProvider provider = mock(AuthInfoProvider.class);
+        when(provider.checkPermissions(dataset, PermissionLevelType.CREATOR)).thenReturn(true);
+
+        manager.updateOrganizationalUnitPermissions(List.of(
+                patch(OU_ID, permissions().georesources(List.of(element(datasetId))))), provider);
+
+        // Permission check passed, so the dataset is persisted.
+        verify(dataset).setPermissions(org.mockito.ArgumentMatchers.anyCollection());
     }
 
     private OrganizationalUnitPermissionInputType patch(String ouId,
@@ -435,5 +475,13 @@ public class OrganizationalUnitPermissionsTest {
     private void stubOuFound() {
         OrganizationalUnitEntity ouEntity = ou(OU_ID);
         when(organizationalUnitRepository.findByOrganizationalUnitId(OU_ID)).thenReturn(ouEntity);
+    }
+
+    private AuthInfoProvider authorizedProvider() {
+        AuthInfoProvider provider = mock(AuthInfoProvider.class);
+        when(provider.checkPermissions(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(PermissionLevelType.CREATOR)))
+                .thenReturn(true);
+        return provider;
     }
 }
