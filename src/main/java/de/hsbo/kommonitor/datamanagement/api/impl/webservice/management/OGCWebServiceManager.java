@@ -24,6 +24,21 @@ import de.hsbo.kommonitor.datamanagement.model.DefaultClassificationMappingType;
 @Component
 public interface OGCWebServiceManager {
 
+    default boolean logicalPublicationEnabled() {
+        return false;
+    }
+
+    /** The configured data-independent style of an active, verified logical layer. */
+    default String getVerifiedLogicalLayerStyle(String layerName, LogicalOgcResource resource) {
+        return null;
+    }
+
+    /** Internal logical layer publication. Call only with the actual native schema after data commit and physical lease release. */
+    default boolean publishLogicalLayer(String layerName, String title, LogicalOgcResource resource,
+            org.geotools.api.feature.simple.SimpleFeatureType nativeSchema) throws Exception {
+        throw new UnsupportedOperationException("Logical OGC publication is not implemented by this adapter");
+    }
+
 	/**
 	 * publish the spatial features of the submitted database table as OGC web
 	 * services.
@@ -39,6 +54,7 @@ public interface OGCWebServiceManager {
 	 * @return true, if the publishing was successful
 	 * @throws Exception
 	 */
+    @Deprecated
 	public boolean publishDbLayerAsOgcService(String dbTableName, String title, String defaultStyleName, ResourceTypeEnum resourceType)
 			throws Exception;
 
@@ -54,6 +70,17 @@ public interface OGCWebServiceManager {
 	 * @return
 	 */
 	public boolean unpublishDbLayer(String dbTableName, ResourceTypeEnum resourceType) throws Exception;
+
+    /** True for the verified private HTTP adapter, false for verified absence.
+     * Direct database layers, conflicts and unavailable inventory must throw. */
+    default boolean verifyPrivateResultRemoval(String view,String indicatorId,String spatialUnitId) throws Exception {
+        throw new UnsupportedOperationException("Private-result catalog verification unavailable");
+    }
+
+    /** After the database commit, remove only the adapter with that same identity. */
+    default void removeVerifiedPrivateResult(String view,String indicatorId,String spatialUnitId) throws Exception {
+        throw new UnsupportedOperationException("Private-result catalog removal unavailable");
+    }
 
 	/**
 	 * Claim the URL of the WMS associated to the spatial dataset.
