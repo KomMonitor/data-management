@@ -2,7 +2,7 @@ package de.hsbo.kommonitor.datamanagement.api.impl.webservice.management;
 
 import java.awt.Color;
 import java.net.MalformedURLException;
-import java.net.URL;
+import java.net.URI;
 import java.util.List;
 
 import javax.xml.transform.TransformerException;
@@ -203,7 +203,7 @@ public class GeoserverManager implements OGCWebServiceManager {
 		
 		logger.info("Initialize GeoserverRESTManager with URL='{}' and username='{}' and password='{}'", RESTURL, RESTUSER, RESTPW);
 
-		GeoServerRESTManager geoserverManager = new GeoServerRESTManager(new URL(RESTURL), RESTUSER, RESTPW);
+		GeoServerRESTManager geoserverManager = new GeoServerRESTManager(URI.create(RESTURL).toURL(), RESTUSER, RESTPW);
 		return geoserverManager;
 	}
 

@@ -17,6 +17,6 @@ public class MessageResolver {
     private String locale;
 
     public String getMessage(String messageKey) {
-        return messageSource.getMessage(messageKey, null, new Locale(locale));
+        return messageSource.getMessage(messageKey, null, Locale.of(locale));
     }
 }
