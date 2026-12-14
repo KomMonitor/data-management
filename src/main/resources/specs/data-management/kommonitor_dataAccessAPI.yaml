@@ -517,6 +517,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PermissionLevelInputType'
+        required: true
       responses:
         "204":
           description: No Content
@@ -555,6 +556,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/OwnerInputType'
+        required: true
       responses:
         "204":
           description: No Content
@@ -6700,6 +6702,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PermissionLevelInputType'
+        required: true
       responses:
         "204":
           description: No Content
@@ -6726,6 +6729,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/OwnerInputType'
+        required: true
       responses:
         "204":
           description: No Content
@@ -6858,7 +6862,6 @@ components:
         - $ref: '#/components/schemas/AbstractClassificationMappingType'
         - title: QualitativeClassificationMappingType
           required:
-#            - items
             - categoricalData
           type: object
           properties:
@@ -6867,27 +6870,6 @@ components:
               description: mapping of categorical values, colors and labels
               items:
                 $ref: '#/components/schemas/CategoricalMappingType'
-#            items:
-#              type: array
-#              description: Array of classification mapping items. Each item holds categorical data as well as its color
-#                and label mappings for a certain spatial unit.
-#              items:
-#                $ref: '#/components/schemas/QualitativeClassificationMappingItemType'
-#    QualitativeClassificationMappingItemType:
-#      title: DefaultClassificationMappingItemType
-#      required:
-#        - spatialUnitId
-#        - categorialData
-#      type: object
-#      properties:
-#        spatialUnitId:
-#          type: string
-#          description: spatial unit id
-#        categoricalData:
-#          type: array
-#          description: mapping of categorical values, colors and labels
-#          items:
-#            $ref: '#/components/schemas/CategoricalMappingType'
     CategoricalMappingType:
       title: DefaultClassificationMappingItemType
       required:
@@ -6919,12 +6901,12 @@ components:
           type: number
           format: float
           description: regional sum value
-          
+
         regionalAverage:
           type: number
           format: float
           description: regional average value
-          
+
         spatiallyUnassignable:
           type: number
           format: float
@@ -7205,7 +7187,6 @@ components:
     IndicatorMetadataPATCHInputType:
       title: IndicatorMetadataPATCHInputType
       required:
-        - abbreviation
         - interpretation
         - isHeadlineIndicator
         - metadata
@@ -7468,13 +7449,13 @@ components:
     TopicDisplayOrderModeInputType:
       title: TopicDisplayOrderModeInputType
       required:
-#        - topicResource
+        #        - topicResource
         - orderMode
       type: object
       properties:
-#        topicResource:
-#          description: topic resource indicating if the topic object corresponds to an indicator or to a georesource
-#          $ref: '#/components/schemas/TopicResourceEnum'
+        #        topicResource:
+        #          description: topic resource indicating if the topic object corresponds to an indicator or to a georesource
+        #          $ref: '#/components/schemas/TopicResourceEnum'
         orderMode:
           description: the mode which should be used for ordering topics
           $ref: '#/components/schemas/TopicOrderModeEnum'
@@ -7497,7 +7478,6 @@ components:
       title: IndicatorPOSTInputType
       required:
         - permissions
-        - characteristicValue
         - creationType
         - datasetName
         - defaultClassificationMapping
@@ -7615,26 +7595,9 @@ components:
           type: array
           description: an array of entries mapping an indicator value to a timestamp
             as mapping key
-#          items:
-#            $ref: '#/components/schemas/IndicatorPOSTInputTypeValueMapping'
           items:
             allOf:
               - $ref: '#/components/schemas/IndicatorPOSTInputTypeValueMapping'
-
-#    IndicatorPOSTInputTypeValueMapping:
-#      title: IndicatorPOSTInputTypeValueMapping
-#      type: object
-#      required:
-#        - indicatorValue
-#        - timestamp
-#      properties:
-#        indicatorValue:
-#          description: The value of the indicator for the timestamp. Can be a floating-point number or a categorical string depending on the parent container's valueType.
-#        timestamp:
-#          type: string
-#          description: timestamp consisting of year, month and day according to ISO 8601 (e.g. 2018-01-30)
-#          format: date
-    # --- Abstract Base Class for Items ---
     IndicatorPOSTInputTypeValueMapping:
       title: IndicatorPOSTInputTypeValueMapping
       type: object
@@ -7643,18 +7606,11 @@ components:
         @JsonTypeInfo(use = JsonTypeInfo.Id.DEDUCTION)
       required:
         - timestamp
-#        - valueType  # <-- Required for Jackson polymorphism inside the array
       properties:
         timestamp:
           type: string
           description: timestamp consisting of year, month and day according to ISO 8601 (e.g. 2018-01-30)
           format: date
-#        valueType:
-#          description: Discriminator field to determine concrete mapping class type.
-#          $ref: '#/components/schemas/IndicatorValueTypeEnum'
-#          default: NUMERIC
-#
-#    # --- Concrete Subclass 1 (Numerical) ---
     IndicatorPOSTInputTypeNumericalValueMapping:
       title: IndicatorPOSTInputTypeNumericalValueMapping
       allOf:
@@ -7668,8 +7624,6 @@ components:
               description: the numeric extent of the indicator for the timestamp
               format: float
               example: 0.0
-#
-#    # --- Concrete Subclass 2 (Categorical) ---
     IndicatorPOSTInputTypeCategoricalValueMapping:
       title: IndicatorPOSTInputTypeCategoricalValueMapping
       allOf:
@@ -7682,7 +7636,6 @@ components:
               type: string
               description: the text-based categorical value of the indicator for the timestamp
               example: "high"
-
     IndicatorPOSTInputTypeRefrencesToGeoresources:
       title: IndicatorPOSTInputTypeRefrencesToGeoresources
       type: object
@@ -7934,10 +7887,10 @@ components:
     ResourceType:
       type: string
       enum:
-      - georesources
-      - spatialunits,
-      - indicators
-      - indicatorspatialunits
+        - georesources
+        - spatialunits,
+        - indicators
+        - indicatorspatialunits
     OrganizationalUnitPermissionOverviewElementType:
       type: object
       required:
@@ -8291,7 +8244,7 @@ components:
         - nextUpperHierarchyLevel
       type: object
       properties:
-        datasetName: 
+        datasetName:
           type: string
           description: the name of the spatial unit - its "spatialUnitLevel"
         metadata:

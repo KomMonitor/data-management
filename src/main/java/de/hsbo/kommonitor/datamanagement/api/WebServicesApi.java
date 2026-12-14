@@ -242,7 +242,7 @@ public interface WebServicesApi {
      * update the ownership for the selected web service
      *
      * @param webServiceId identifier of the web service dataset (required)
-     * @param ownerInputType Web service ownership input (optional)
+     * @param ownerInputType Web service ownership input (required)
      * @return No Content (status code 204)
      */
     @Operation(
@@ -264,7 +264,7 @@ public interface WebServicesApi {
     )
     ResponseEntity<Void> updateWebServiceOwnership(
         @NotNull @Parameter(name = "webServiceId", description = "identifier of the web service dataset", required = true, in = ParameterIn.PATH) @PathVariable("webServiceId") String webServiceId,
-        @Parameter(name = "OwnerInputType", description = "Web service ownership input") @Valid @RequestBody(required = false) @Nullable OwnerInputType ownerInputType
+        @Parameter(name = "OwnerInputType", description = "Web service ownership input", required = true) @Valid @RequestBody OwnerInputType ownerInputType
     );
 
 
@@ -274,7 +274,7 @@ public interface WebServicesApi {
      * update the permissions for the selected web service dataset
      *
      * @param webServiceId identifier of the web service dataset (required)
-     * @param permissionLevelInputType Web service permission level input (optional)
+     * @param permissionLevelInputType Web service permission level input (required)
      * @return No Content (status code 204)
      */
     @Operation(
@@ -296,7 +296,7 @@ public interface WebServicesApi {
     )
     ResponseEntity<Void> updateWebServicePermissions(
         @NotNull @Parameter(name = "webServiceId", description = "identifier of the web service dataset", required = true, in = ParameterIn.PATH) @PathVariable("webServiceId") String webServiceId,
-        @Parameter(name = "PermissionLevelInputType", description = "Web service permission level input") @Valid @RequestBody(required = false) @Nullable PermissionLevelInputType permissionLevelInputType
+        @Parameter(name = "PermissionLevelInputType", description = "Web service permission level input", required = true) @Valid @RequestBody PermissionLevelInputType permissionLevelInputType
     );
 
 }

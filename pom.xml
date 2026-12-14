@@ -41,7 +41,7 @@
         <hibernate-spatial.version>7.4.1.Final</hibernate-spatial.version>
         <release-plugin.version>3.3.1</release-plugin.version>
         <changelog-plugin.version>0.5.1</changelog-plugin.version>
-        <openapi-codegen.version>7.23.0</openapi-codegen.version>
+        <openapi-codegen.version>7.28.0</openapi-codegen.version>
         <kommonitor-oas.version>latest</kommonitor-oas.version>
         <liquibase.version>4.33.0</liquibase.version>
     </properties>
@@ -641,6 +641,8 @@
                                     </inputSpec>
                                     <!-- target to generate java server code -->
                                     <generatorName>spring</generatorName>
+                                    <!-- treat the single $ref in allOf as parent class (inheritance without discriminator) -->
+                                    <openapiNormalizer>REF_AS_PARENT_IN_ALLOF=true</openapiNormalizer>
                                     <output>${project.basedir}</output>
                                     <modelPackage>de.hsbo.kommonitor.datamanagement.model</modelPackage>
                                     <generateModels>true</generateModels>
@@ -722,6 +724,8 @@
                                     <inputSpec>${project.basedir}/src/main/resources/specs/data-management/kommonitor_dataAccessAPI.yaml</inputSpec>
                                     <!-- target to generate java server code -->
                                     <generatorName>spring</generatorName>
+                                    <!-- treat the single $ref in allOf as parent class (inheritance without discriminator) -->
+                                    <openapiNormalizer>REF_AS_PARENT_IN_ALLOF=true</openapiNormalizer>
                                     <output>${project.basedir}</output>
                                     <apiPackage>de.hsbo.kommonitor.datamanagement.api</apiPackage>
                                     <modelPackage>de.hsbo.kommonitor.datamanagement.model</modelPackage>

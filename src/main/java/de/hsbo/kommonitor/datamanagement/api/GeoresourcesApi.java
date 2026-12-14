@@ -944,7 +944,7 @@ public interface GeoresourcesApi {
      * update the ownership for the selected geo-resource dataset
      *
      * @param georesourceId identifier of the geo-resource dataset (required)
-     * @param ownerInputType GeoResource ownership input (optional)
+     * @param ownerInputType GeoResource ownership input (required)
      * @return No Content (status code 204)
      *         or Invalid status value (status code 400)
      *         or API key is missing or invalid (status code 401)
@@ -974,7 +974,7 @@ public interface GeoresourcesApi {
     )
     ResponseEntity<Void> updateGeoresourceOwnership(
         @NotNull @Parameter(name = "georesourceId", description = "identifier of the geo-resource dataset", required = true, in = ParameterIn.PATH) @PathVariable("georesourceId") String georesourceId,
-        @Parameter(name = "OwnerInputType", description = "GeoResource ownership input") @Valid @RequestBody(required = false) @Nullable OwnerInputType ownerInputType
+        @Parameter(name = "OwnerInputType", description = "GeoResource ownership input", required = true) @Valid @RequestBody OwnerInputType ownerInputType
     );
 
 
@@ -984,7 +984,7 @@ public interface GeoresourcesApi {
      * update the permissions for the selected geo-resource dataset
      *
      * @param georesourceId identifier of the geo-resource dataset (required)
-     * @param permissionLevelInputType GeoResource permission level input (optional)
+     * @param permissionLevelInputType GeoResource permission level input (required)
      * @return No Content (status code 204)
      *         or Invalid status value (status code 400)
      *         or API key is missing or invalid (status code 401)
@@ -1014,7 +1014,7 @@ public interface GeoresourcesApi {
     )
     ResponseEntity<Void> updateGeoresourcePermissions(
         @NotNull @Parameter(name = "georesourceId", description = "identifier of the geo-resource dataset", required = true, in = ParameterIn.PATH) @PathVariable("georesourceId") String georesourceId,
-        @Parameter(name = "PermissionLevelInputType", description = "GeoResource permission level input") @Valid @RequestBody(required = false) @Nullable PermissionLevelInputType permissionLevelInputType
+        @Parameter(name = "PermissionLevelInputType", description = "GeoResource permission level input", required = true) @Valid @RequestBody PermissionLevelInputType permissionLevelInputType
     );
 
 }

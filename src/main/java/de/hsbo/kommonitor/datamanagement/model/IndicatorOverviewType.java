@@ -1,9 +1,7 @@
 package de.hsbo.kommonitor.datamanagement.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
 import de.hsbo.kommonitor.datamanagement.model.AbstractClassificationMappingType;
 import de.hsbo.kommonitor.datamanagement.model.CommonMetadataType;
@@ -15,27 +13,26 @@ import de.hsbo.kommonitor.datamanagement.model.IndicatorTypeEnum;
 import de.hsbo.kommonitor.datamanagement.model.OgcServicesType;
 import de.hsbo.kommonitor.datamanagement.model.PermissionLevelType;
 import de.hsbo.kommonitor.datamanagement.model.RegionalReferenceValueType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.io.Serializable;
 import java.math.BigDecimal;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.io.Serializable;
-import java.time.OffsetDateTime;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import jakarta.annotation.Generated;
 
 /**
  * IndicatorOverviewType
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.23.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0")
 public class IndicatorOverviewType implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -216,7 +213,7 @@ public class IndicatorOverviewType implements Serializable {
    * array of spatial unit levels for which the dataset is applicable
    * @return applicableSpatialUnits
    */
-  @NotNull @Valid 
+  @NotNull 
   @Schema(name = "applicableSpatialUnits", description = "array of spatial unit levels for which the dataset is applicable", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("applicableSpatialUnits")
   public List<@Valid IndicatorSpatialUnitJoinItem> getApplicableSpatialUnits() {
@@ -308,7 +305,7 @@ public class IndicatorOverviewType implements Serializable {
    * list of optional regional reference values (i.e. regional sum, average, spatiallyUnassignable)
    * @return regionalReferenceValues
    */
-  @NotNull @Valid 
+  @NotNull 
   @Schema(name = "regionalReferenceValues", description = "list of optional regional reference values (i.e. regional sum, average, spatiallyUnassignable)", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("regionalReferenceValues")
   public List<@Valid RegionalReferenceValueType> getRegionalReferenceValues() {
@@ -505,7 +502,7 @@ public class IndicatorOverviewType implements Serializable {
    * list of available OGC services for that indicator for different spatial units
    * @return ogcServices
    */
-  @Valid 
+  
   @Schema(name = "ogcServices", description = "list of available OGC services for that indicator for different spatial units", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("ogcServices")
   public List<@Valid OgcServicesType> getOgcServices() {
@@ -618,7 +615,7 @@ public class IndicatorOverviewType implements Serializable {
    * list of references to georesources
    * @return referencedGeoresources
    */
-  @Valid 
+  
   @Schema(name = "referencedGeoresources", description = "list of references to georesources", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("referencedGeoresources")
   public List<@Valid GeoresourceReferenceType> getReferencedGeoresources() {
@@ -647,7 +644,7 @@ public class IndicatorOverviewType implements Serializable {
    * list of references to other indicators
    * @return referencedIndicators
    */
-  @Valid 
+  
   @Schema(name = "referencedIndicators", description = "list of references to other indicators", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("referencedIndicators")
   public List<@Valid IndicatorReferenceType> getReferencedIndicators() {
@@ -747,7 +744,7 @@ public class IndicatorOverviewType implements Serializable {
    * list of permissions that are effective on this dataset for the current user
    * @return userPermissions
    */
-  @Valid 
+  
   @Schema(name = "userPermissions", description = "list of permissions that are effective on this dataset for the current user", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("userPermissions")
   public List<PermissionLevelType> getUserPermissions() {
