@@ -25,13 +25,13 @@ import org.apache.http.impl.client.BasicCredentialsProvider;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
 import org.apache.http.impl.conn.SystemDefaultRoutePlanner;
+import org.jboss.resteasy.client.jaxrs.ClientHttpEngine;
 import org.jboss.resteasy.client.jaxrs.ResteasyClient;
 import org.jboss.resteasy.client.jaxrs.engines.ApacheHttpClient43Engine;
 import org.jboss.resteasy.client.jaxrs.internal.ResteasyClientBuilderImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -48,7 +48,8 @@ import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.web.client.DefaultResponseErrorHandler;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestOperations;
 import org.springframework.web.client.RestTemplate;
 
 import jakarta.annotation.PostConstruct;
@@ -199,64 +200,6 @@ public class GlobalProxyConfig {
         return nonProxyPatterns.stream().anyMatch(pattern -> pattern.matcher(host).matches());
     }
     
-//    @Bean
-//    @Primary
-//    public RestTemplate restTemplate(RestTemplateBuilder builder) {
-//        // 1. HttpClient konfigurieren
-//        HttpClient.Builder httpClientBuilder = HttpClient.newBuilder()
-//                .connectTimeout(Duration.ofSeconds(10));
-//
-//        // Nur einen ProxySelector einbauen, wenn die Basis-Parameter da sind
-//        if (isProxyConfigured()) {
-//            log.info("RestTemplate: Proxy configuration detected ({}:{}).", proxyHost, proxyPort);
-//            httpClientBuilder.proxy(new ProxySelector() {
-//                @Override
-//                public List<Proxy> select(URI uri) {
-//                    // Wenn intern, dann Proxy umgehen
-//                    if (isInternal(uri.getHost())) {
-//                        log.debug("Internal request to {} - bypassing proxy.", uri.getHost());
-//                        return List.of(Proxy.NO_PROXY);
-//                    }
-//                    // Wenn extern, konfigurierten Proxy nutzen
-//                    return List.of(new Proxy(Proxy.Type.HTTP, new InetSocketAddress(proxyHost, proxyPort)));
-//                }
-//
-//                @Override
-//                public void connectFailed(URI uri, SocketAddress sa, IOException ioe) {
-//                    log.error("Connection to proxy {}:{} failed for URI: {}", proxyHost, proxyPort, uri, ioe);
-//                }
-//            });
-//        } else {
-//            log.info("RestTemplate: No proxy configured (direct connection).");
-//        }
-//
-//        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClientBuilder.build());
-//
-//        return builder
-//                .requestFactory(() -> requestFactory)
-//                .additionalInterceptors((request, body, execution) -> {
-//                    String host = request.getURI().getHost();
-//
-//                    // A) Bearer Token Propagation (Immer, falls Auth vorhanden)
-//                    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-//                    if (auth instanceof JwtAuthenticationToken jwt) {
-//                        request.getHeaders().setBearerAuth(jwt.getToken().getTokenValue());
-//                        log.debug("Propagated Bearer Token to host: {}", host);
-//                    }
-//
-//                    // B) Manuelle Proxy-Auth (Nur wenn extern + Proxy konfiguriert + Credentials vorhanden)
-//                    if (isProxyConfigured() && !isInternal(host) && hasProxyCredentials()) {
-//                        String authStr = proxyUser + ":" + (proxyPassword != null ? proxyPassword : "");
-//                        String encodedAuth = java.util.Base64.getEncoder().encodeToString(authStr.getBytes());
-//                        request.getHeaders().set("Proxy-Authorization", "Basic " + encodedAuth);
-//                        log.debug("Added Proxy-Authorization header for external host: {}", host);
-//                    }
-//
-//                    return execution.execute(request, body);
-//                })
-//                .build();
-//    }
-    
     private void setupGlobalProxySelector() {
         if (isProxyConfigured()) {
             log.info("Registering Global ProxySelector for the JVM to enforce routing rules.");
@@ -302,17 +245,9 @@ public class GlobalProxyConfig {
             }
 
             JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClientBuilder.build());
-            RestTemplate restTemplate = new RestTemplate(requestFactory);
-            
-            // WICHTIG: Verbessertes Error Handling für den Zertifikats-Abruf
-            restTemplate.setErrorHandler(new DefaultResponseErrorHandler() {
-                public void handleError(java.io.IOException e) {
-                    log.error("Failed to fetch JWKS from {} via Proxy. Check proxy credentials and connectivity.", jwkSetUri, e);
-                }
-            });
 
             jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri)
-                    .restOperations(restTemplate)
+                    .restOperations(jwkSetRestOperations(requestFactory))
                     .build();
         }
         else {
@@ -336,9 +271,21 @@ public class GlobalProxyConfig {
             jwtDecoder.setJwtValidator(defaultValidator);
         }
         
-        return jwtDecoder; 
+        return jwtDecoder;
     }
-    
+
+    /**
+     * Creates the {@link RestOperations} used by the {@link NimbusJwtDecoder} to fetch the JWK set.
+     * <p>
+     * Spring Security's {@code JwkSetUriJwtDecoderBuilder} only accepts {@link RestOperations}, which is
+     * implemented by {@link RestTemplate} only. As long as Spring Security does not offer a
+     * {@link RestClient} based alternative, the deprecated {@link RestTemplate} is still required here.
+     */
+    @SuppressWarnings("removal")
+    private static RestOperations jwkSetRestOperations(JdkClientHttpRequestFactory requestFactory) {
+        return new RestTemplate(requestFactory);
+    }
+
     /**
      * CLEAN CODE: Single Source of Truth for underlying network behavior.
      * Generates a native Java HttpClient with global proxy and bypass rules.
@@ -373,14 +320,14 @@ public class GlobalProxyConfig {
     
     @Bean
     @Primary
-    public RestTemplate restTemplate(RestTemplateBuilder builder) {
+    public RestClient restClient(RestClient.Builder builder) {
         // Reuse the core HttpClient definition
-        HttpClient httpClient = buildSharedHttpClient("RestTemplate");
+        HttpClient httpClient = buildSharedHttpClient("RestClient");
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
 
         return builder
-                .requestFactory(() -> requestFactory)
-                .additionalInterceptors((request, body, execution) -> {
+                .requestFactory(requestFactory)
+                .requestInterceptor((request, body, execution) -> {
                     String host = request.getURI().getHost();
 
                     // A) Bearer Token Propagation
@@ -426,7 +373,7 @@ public class GlobalProxyConfig {
 
             // 3. Apache Client isoliert aufbauen und in RESTEasy einklinken
             CloseableHttpClient apacheHttpClient = clientBuilder.build();
-            builder.httpEngine(new ApacheHttpClient43Engine(apacheHttpClient));
+            builder.httpEngine(apacheHttpClientEngine(apacheHttpClient));
             
             log.info("RESTEasy Client successfully configured with ApacheHttpClient43Engine");
         }
@@ -439,7 +386,21 @@ public class GlobalProxyConfig {
 
         return builder.build();
     }
-    
+
+    /**
+     * Wraps the proxy-aware Apache HttpClient into a RESTEasy {@link ClientHttpEngine}.
+     * <p>
+     * RESTEasy deprecates all Apache HttpClient 4 based engines for removal, but does not offer a successor
+     * yet: the only non-deprecated engine ({@code URLConnectionEngine}) ignores the JVM default
+     * {@link ProxySelector} and would therefore break the internal/external routing, and an unconfigured
+     * client builder falls back to the same deprecated engine anyway. Keep this until RESTEasy ships a
+     * replacement engine (see {@code org.jboss.resteasy.client.jaxrs.engine.ClientHttpEngineFactory}).
+     */
+    @SuppressWarnings("removal")
+    private static ClientHttpEngine apacheHttpClientEngine(CloseableHttpClient apacheHttpClient) {
+        return new ApacheHttpClient43Engine(apacheHttpClient);
+    }
+
     private String buildProxyAuthHeader() {
         String authStr = proxyUser + ":" + (proxyPassword != null ? proxyPassword : "");
         return "Basic " + Base64.getEncoder().encodeToString(authStr.getBytes());
