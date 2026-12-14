@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * GeoresourceOverviewType
@@ -32,7 +32,7 @@ public class GeoresourceOverviewType implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  private List<String> permissions = new ArrayList<>();
+  private @Nullable List<String> permissions = new ArrayList<>();
 
   private @Nullable String aoiColor;
 
@@ -72,7 +72,7 @@ public class GeoresourceOverviewType implements Serializable {
 
   private String topicReference;
 
-  private List<PermissionLevelType> userPermissions = new ArrayList<>();
+  private @Nullable List<PermissionLevelType> userPermissions = new ArrayList<>();
 
   private @Nullable String wfsUrl;
 
@@ -98,7 +98,7 @@ public class GeoresourceOverviewType implements Serializable {
     this.topicReference = topicReference;
   }
 
-  public GeoresourceOverviewType permissions(List<String> permissions) {
+  public GeoresourceOverviewType permissions(@Nullable List<String> permissions) {
     this.permissions = permissions;
     return this;
   }
@@ -118,12 +118,12 @@ public class GeoresourceOverviewType implements Serializable {
   
   @Schema(name = "permissions", description = "list of permissions on this entity", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("permissions")
-  public List<String> getPermissions() {
+  public @Nullable List<String> getPermissions() {
     return permissions;
   }
 
   @JsonProperty("permissions")
-  public void setPermissions(List<String> permissions) {
+  public void setPermissions(@Nullable List<String> permissions) {
     this.permissions = permissions;
   }
 
@@ -534,7 +534,7 @@ public class GeoresourceOverviewType implements Serializable {
     this.topicReference = topicReference;
   }
 
-  public GeoresourceOverviewType userPermissions(List<PermissionLevelType> userPermissions) {
+  public GeoresourceOverviewType userPermissions(@Nullable List<PermissionLevelType> userPermissions) {
     this.userPermissions = userPermissions;
     return this;
   }
@@ -554,12 +554,12 @@ public class GeoresourceOverviewType implements Serializable {
   
   @Schema(name = "userPermissions", description = "list of permissions that are effective on this dataset for the current user ", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("userPermissions")
-  public List<PermissionLevelType> getUserPermissions() {
+  public @Nullable List<PermissionLevelType> getUserPermissions() {
     return userPermissions;
   }
 
   @JsonProperty("userPermissions")
-  public void setUserPermissions(List<PermissionLevelType> userPermissions) {
+  public void setUserPermissions(@Nullable List<PermissionLevelType> userPermissions) {
     this.userPermissions = userPermissions;
   }
 

@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * SpatialUnitOverviewType
@@ -31,7 +31,7 @@ public class SpatialUnitOverviewType implements Serializable {
 
   private List<String> permissions = new ArrayList<>();
 
-  private List<@Valid PeriodOfValidityType> availablePeriodsOfValidity = new ArrayList<>();
+  private @Nullable List<@Valid PeriodOfValidityType> availablePeriodsOfValidity = new ArrayList<>();
 
   private Boolean isPublic;
 
@@ -106,7 +106,7 @@ public class SpatialUnitOverviewType implements Serializable {
     this.permissions = permissions;
   }
 
-  public SpatialUnitOverviewType availablePeriodsOfValidity(List<@Valid PeriodOfValidityType> availablePeriodsOfValidity) {
+  public SpatialUnitOverviewType availablePeriodsOfValidity(@Nullable List<@Valid PeriodOfValidityType> availablePeriodsOfValidity) {
     this.availablePeriodsOfValidity = availablePeriodsOfValidity;
     return this;
   }
@@ -126,12 +126,12 @@ public class SpatialUnitOverviewType implements Serializable {
   
   @Schema(name = "availablePeriodsOfValidity", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("availablePeriodsOfValidity")
-  public List<@Valid PeriodOfValidityType> getAvailablePeriodsOfValidity() {
+  public @Nullable List<@Valid PeriodOfValidityType> getAvailablePeriodsOfValidity() {
     return availablePeriodsOfValidity;
   }
 
   @JsonProperty("availablePeriodsOfValidity")
-  public void setAvailablePeriodsOfValidity(List<@Valid PeriodOfValidityType> availablePeriodsOfValidity) {
+  public void setAvailablePeriodsOfValidity(@Nullable List<@Valid PeriodOfValidityType> availablePeriodsOfValidity) {
     this.availablePeriodsOfValidity = availablePeriodsOfValidity;
   }
 

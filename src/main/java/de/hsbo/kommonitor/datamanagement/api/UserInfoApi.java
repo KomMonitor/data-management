@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.Optional;
 import jakarta.annotation.Generated;
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-12-14T09:19:12.780484200+01:00[Europe/Berlin]", comments = "Generator version: 7.28.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-12-14T10:17:03.879904900+01:00[Europe/Berlin]", comments = "Generator version: 7.28.0")
 @Validated
 @Tag(name = "user-info", description = "the user-info API")
 public interface UserInfoApi {

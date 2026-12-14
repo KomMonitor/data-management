@@ -6,7 +6,7 @@
 package de.hsbo.kommonitor.datamanagement.api;
 
 import de.hsbo.kommonitor.datamanagement.model.GroupAdminRolesPUTInputType;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitInputType;
 import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitOverviewType;
 import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitPermissionOverviewType;
@@ -37,7 +37,7 @@ import java.util.Map;
 import java.util.Optional;
 import jakarta.annotation.Generated;
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-12-14T09:19:12.780484200+01:00[Europe/Berlin]", comments = "Generator version: 7.28.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-12-14T10:17:03.879904900+01:00[Europe/Berlin]", comments = "Generator version: 7.28.0")
 @Validated
 @Tag(name = "access-control", description = "the AccessControl API")
 public interface AccessControlApi {

@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * UserInfoInputType
@@ -25,17 +25,17 @@ public class UserInfoInputType implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  private List<String> georesourceFavourites = new ArrayList<>();
+  private @Nullable List<String> georesourceFavourites = new ArrayList<>();
 
-  private List<String> indicatorFavourites = new ArrayList<>();
+  private @Nullable List<String> indicatorFavourites = new ArrayList<>();
 
-  private List<String> georesourceTopicFavourites = new ArrayList<>();
+  private @Nullable List<String> georesourceTopicFavourites = new ArrayList<>();
 
-  private List<String> indicatorTopicFavourites = new ArrayList<>();
+  private @Nullable List<String> indicatorTopicFavourites = new ArrayList<>();
 
-  private List<String> webServiceFavourites = new ArrayList<>();
+  private @Nullable List<String> webServiceFavourites = new ArrayList<>();
 
-  public UserInfoInputType georesourceFavourites(List<String> georesourceFavourites) {
+  public UserInfoInputType georesourceFavourites(@Nullable List<String> georesourceFavourites) {
     this.georesourceFavourites = georesourceFavourites;
     return this;
   }
@@ -55,16 +55,16 @@ public class UserInfoInputType implements Serializable {
   
   @Schema(name = "georesourceFavourites", description = "list of georesource user favourites", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("georesourceFavourites")
-  public List<String> getGeoresourceFavourites() {
+  public @Nullable List<String> getGeoresourceFavourites() {
     return georesourceFavourites;
   }
 
   @JsonProperty("georesourceFavourites")
-  public void setGeoresourceFavourites(List<String> georesourceFavourites) {
+  public void setGeoresourceFavourites(@Nullable List<String> georesourceFavourites) {
     this.georesourceFavourites = georesourceFavourites;
   }
 
-  public UserInfoInputType indicatorFavourites(List<String> indicatorFavourites) {
+  public UserInfoInputType indicatorFavourites(@Nullable List<String> indicatorFavourites) {
     this.indicatorFavourites = indicatorFavourites;
     return this;
   }
@@ -84,16 +84,16 @@ public class UserInfoInputType implements Serializable {
   
   @Schema(name = "indicatorFavourites", description = "list of indicator user favourites", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("indicatorFavourites")
-  public List<String> getIndicatorFavourites() {
+  public @Nullable List<String> getIndicatorFavourites() {
     return indicatorFavourites;
   }
 
   @JsonProperty("indicatorFavourites")
-  public void setIndicatorFavourites(List<String> indicatorFavourites) {
+  public void setIndicatorFavourites(@Nullable List<String> indicatorFavourites) {
     this.indicatorFavourites = indicatorFavourites;
   }
 
-  public UserInfoInputType georesourceTopicFavourites(List<String> georesourceTopicFavourites) {
+  public UserInfoInputType georesourceTopicFavourites(@Nullable List<String> georesourceTopicFavourites) {
     this.georesourceTopicFavourites = georesourceTopicFavourites;
     return this;
   }
@@ -113,16 +113,16 @@ public class UserInfoInputType implements Serializable {
   
   @Schema(name = "georesourceTopicFavourites", description = "list of georesource topic user favourites", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("georesourceTopicFavourites")
-  public List<String> getGeoresourceTopicFavourites() {
+  public @Nullable List<String> getGeoresourceTopicFavourites() {
     return georesourceTopicFavourites;
   }
 
   @JsonProperty("georesourceTopicFavourites")
-  public void setGeoresourceTopicFavourites(List<String> georesourceTopicFavourites) {
+  public void setGeoresourceTopicFavourites(@Nullable List<String> georesourceTopicFavourites) {
     this.georesourceTopicFavourites = georesourceTopicFavourites;
   }
 
-  public UserInfoInputType indicatorTopicFavourites(List<String> indicatorTopicFavourites) {
+  public UserInfoInputType indicatorTopicFavourites(@Nullable List<String> indicatorTopicFavourites) {
     this.indicatorTopicFavourites = indicatorTopicFavourites;
     return this;
   }
@@ -142,16 +142,16 @@ public class UserInfoInputType implements Serializable {
   
   @Schema(name = "indicatorTopicFavourites", description = "list of indicator topic user favourites", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("indicatorTopicFavourites")
-  public List<String> getIndicatorTopicFavourites() {
+  public @Nullable List<String> getIndicatorTopicFavourites() {
     return indicatorTopicFavourites;
   }
 
   @JsonProperty("indicatorTopicFavourites")
-  public void setIndicatorTopicFavourites(List<String> indicatorTopicFavourites) {
+  public void setIndicatorTopicFavourites(@Nullable List<String> indicatorTopicFavourites) {
     this.indicatorTopicFavourites = indicatorTopicFavourites;
   }
 
-  public UserInfoInputType webServiceFavourites(List<String> webServiceFavourites) {
+  public UserInfoInputType webServiceFavourites(@Nullable List<String> webServiceFavourites) {
     this.webServiceFavourites = webServiceFavourites;
     return this;
   }
@@ -171,12 +171,12 @@ public class UserInfoInputType implements Serializable {
   
   @Schema(name = "webServiceFavourites", description = "list of web service user favourites", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("webServiceFavourites")
-  public List<String> getWebServiceFavourites() {
+  public @Nullable List<String> getWebServiceFavourites() {
     return webServiceFavourites;
   }
 
   @JsonProperty("webServiceFavourites")
-  public void setWebServiceFavourites(List<String> webServiceFavourites) {
+  public void setWebServiceFavourites(@Nullable List<String> webServiceFavourites) {
     this.webServiceFavourites = webServiceFavourites;
   }
 

@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * DefaultClassificationMappingType
@@ -75,9 +75,9 @@ public class DefaultClassificationMappingType extends AbstractClassificationMapp
 
   private ClassificationMethodEnum classificationMethod;
 
-  private List<String> individualColors = new ArrayList<>();
+  private @Nullable List<String> individualColors = new ArrayList<>();
 
-  private List<String> labels = new ArrayList<>();
+  private @Nullable List<String> labels = new ArrayList<>();
 
   private List<@Valid DefaultClassificationMappingItemType> items = new ArrayList<>();
 
@@ -115,7 +115,7 @@ public class DefaultClassificationMappingType extends AbstractClassificationMapp
     this.classificationMethod = classificationMethod;
   }
 
-  public DefaultClassificationMappingType individualColors(List<String> individualColors) {
+  public DefaultClassificationMappingType individualColors(@Nullable List<String> individualColors) {
     this.individualColors = individualColors;
     return this;
   }
@@ -135,16 +135,16 @@ public class DefaultClassificationMappingType extends AbstractClassificationMapp
   
   @Schema(name = "individualColors", description = "array of individual colors used for classification as hex color code", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("individualColors")
-  public List<String> getIndividualColors() {
+  public @Nullable List<String> getIndividualColors() {
     return individualColors;
   }
 
   @JsonProperty("individualColors")
-  public void setIndividualColors(List<String> individualColors) {
+  public void setIndividualColors(@Nullable List<String> individualColors) {
     this.individualColors = individualColors;
   }
 
-  public DefaultClassificationMappingType labels(List<String> labels) {
+  public DefaultClassificationMappingType labels(@Nullable List<String> labels) {
     this.labels = labels;
     return this;
   }
@@ -164,12 +164,12 @@ public class DefaultClassificationMappingType extends AbstractClassificationMapp
   
   @Schema(name = "labels", description = "array of labels for each class", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("labels")
-  public List<String> getLabels() {
+  public @Nullable List<String> getLabels() {
     return labels;
   }
 
   @JsonProperty("labels")
-  public void setLabels(List<String> labels) {
+  public void setLabels(@Nullable List<String> labels) {
     this.labels = labels;
   }
 

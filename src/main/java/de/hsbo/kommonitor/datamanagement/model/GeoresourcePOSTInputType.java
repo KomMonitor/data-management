@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * GeoresourcePOSTInputType
@@ -31,7 +31,7 @@ public class GeoresourcePOSTInputType implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  private List<String> permissions = new ArrayList<>();
+  private @Nullable List<String> permissions = new ArrayList<>();
 
   private @Nullable String aoiColor;
 
@@ -88,7 +88,7 @@ public class GeoresourcePOSTInputType implements Serializable {
     this.isPublic = isPublic;
   }
 
-  public GeoresourcePOSTInputType permissions(List<String> permissions) {
+  public GeoresourcePOSTInputType permissions(@Nullable List<String> permissions) {
     this.permissions = permissions;
     return this;
   }
@@ -108,12 +108,12 @@ public class GeoresourcePOSTInputType implements Serializable {
   
   @Schema(name = "permissions", description = "list of permissions on this entity", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("permissions")
-  public List<String> getPermissions() {
+  public @Nullable List<String> getPermissions() {
     return permissions;
   }
 
   @JsonProperty("permissions")
-  public void setPermissions(List<String> permissions) {
+  public void setPermissions(@Nullable List<String> permissions) {
     this.permissions = permissions;
   }
 

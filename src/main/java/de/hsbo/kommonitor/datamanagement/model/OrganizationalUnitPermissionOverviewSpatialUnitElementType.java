@@ -13,7 +13,7 @@ import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.Objects;
 import java.util.UUID;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * OrganizationalUnitPermissionOverviewSpatialUnitElementType

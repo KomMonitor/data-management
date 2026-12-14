@@ -12,7 +12,7 @@ import de.hsbo.kommonitor.datamanagement.model.IndicatorPATCHDisplayOrderInputTy
 import de.hsbo.kommonitor.datamanagement.model.IndicatorPOSTInputType;
 import de.hsbo.kommonitor.datamanagement.model.IndicatorPUTInputType;
 import de.hsbo.kommonitor.datamanagement.model.IndicatorPropertiesWithoutGeomType;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import de.hsbo.kommonitor.datamanagement.model.OwnerInputType;
 import de.hsbo.kommonitor.datamanagement.model.PermissionLevelInputType;
 import de.hsbo.kommonitor.datamanagement.model.PermissionLevelType;
@@ -41,7 +41,7 @@ import java.util.Map;
 import java.util.Optional;
 import jakarta.annotation.Generated;
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-12-14T09:19:12.780484200+01:00[Europe/Berlin]", comments = "Generator version: 7.28.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-12-14T10:17:03.879904900+01:00[Europe/Berlin]", comments = "Generator version: 7.28.0")
 @Validated
 @Tag(name = "indicators", description = "the Indicators API")
 public interface IndicatorsApi {

@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * TopicInputType
@@ -28,7 +28,7 @@ public class TopicInputType implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  private List<@Valid TopicInputType> subTopics = new ArrayList<>();
+  private @Nullable List<@Valid TopicInputType> subTopics = new ArrayList<>();
 
   private String topicDescription;
 
@@ -53,7 +53,7 @@ public class TopicInputType implements Serializable {
     this.topicType = topicType;
   }
 
-  public TopicInputType subTopics(List<@Valid TopicInputType> subTopics) {
+  public TopicInputType subTopics(@Nullable List<@Valid TopicInputType> subTopics) {
     this.subTopics = subTopics;
     return this;
   }
@@ -73,12 +73,12 @@ public class TopicInputType implements Serializable {
   
   @Schema(name = "subTopics", description = "optional list of subTopics", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("subTopics")
-  public List<@Valid TopicInputType> getSubTopics() {
+  public @Nullable List<@Valid TopicInputType> getSubTopics() {
     return subTopics;
   }
 
   @JsonProperty("subTopics")
-  public void setSubTopics(List<@Valid TopicInputType> subTopics) {
+  public void setSubTopics(@Nullable List<@Valid TopicInputType> subTopics) {
     this.subTopics = subTopics;
   }
 

@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * IndicatorSpatialUnitJoinItem
@@ -26,7 +26,7 @@ public class IndicatorSpatialUnitJoinItem implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  private List<String> permissions = new ArrayList<>();
+  private @Nullable List<String> permissions = new ArrayList<>();
 
   private @Nullable String ownerId;
 
@@ -34,7 +34,7 @@ public class IndicatorSpatialUnitJoinItem implements Serializable {
 
   private String spatialUnitName;
 
-  private List<PermissionLevelType> userPermissions = new ArrayList<>();
+  private @Nullable List<PermissionLevelType> userPermissions = new ArrayList<>();
 
   private @Nullable Boolean isPublic;
 
@@ -50,7 +50,7 @@ public class IndicatorSpatialUnitJoinItem implements Serializable {
     this.spatialUnitName = spatialUnitName;
   }
 
-  public IndicatorSpatialUnitJoinItem permissions(List<String> permissions) {
+  public IndicatorSpatialUnitJoinItem permissions(@Nullable List<String> permissions) {
     this.permissions = permissions;
     return this;
   }
@@ -70,12 +70,12 @@ public class IndicatorSpatialUnitJoinItem implements Serializable {
   
   @Schema(name = "permissions", description = "list of permissions on this entity", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("permissions")
-  public List<String> getPermissions() {
+  public @Nullable List<String> getPermissions() {
     return permissions;
   }
 
   @JsonProperty("permissions")
-  public void setPermissions(List<String> permissions) {
+  public void setPermissions(@Nullable List<String> permissions) {
     this.permissions = permissions;
   }
 
@@ -142,7 +142,7 @@ public class IndicatorSpatialUnitJoinItem implements Serializable {
     this.spatialUnitName = spatialUnitName;
   }
 
-  public IndicatorSpatialUnitJoinItem userPermissions(List<PermissionLevelType> userPermissions) {
+  public IndicatorSpatialUnitJoinItem userPermissions(@Nullable List<PermissionLevelType> userPermissions) {
     this.userPermissions = userPermissions;
     return this;
   }
@@ -162,12 +162,12 @@ public class IndicatorSpatialUnitJoinItem implements Serializable {
   
   @Schema(name = "userPermissions", description = "list of permissions that are effective on this dataset for the current user", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("userPermissions")
-  public List<PermissionLevelType> getUserPermissions() {
+  public @Nullable List<PermissionLevelType> getUserPermissions() {
     return userPermissions;
   }
 
   @JsonProperty("userPermissions")
-  public void setUserPermissions(List<PermissionLevelType> userPermissions) {
+  public void setUserPermissions(@Nullable List<PermissionLevelType> userPermissions) {
     this.userPermissions = userPermissions;
   }
 

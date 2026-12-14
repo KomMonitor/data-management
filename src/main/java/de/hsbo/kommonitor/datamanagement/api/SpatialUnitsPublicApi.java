@@ -6,7 +6,7 @@
 package de.hsbo.kommonitor.datamanagement.api;
 
 import java.math.BigDecimal;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import de.hsbo.kommonitor.datamanagement.model.SpatialUnitOverviewType;
 import io.swagger.v3.oas.annotations.ExternalDocumentation;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,7 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import jakarta.annotation.Generated;
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-12-14T09:19:12.780484200+01:00[Europe/Berlin]", comments = "Generator version: 7.28.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-12-14T10:17:03.879904900+01:00[Europe/Berlin]", comments = "Generator version: 7.28.0")
 @Validated
 @Tag(name = "spatial-units-public", description = "the public SpatialUnits API")
 public interface SpatialUnitsPublicApi {

@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * IndicatorMetadataPATCHInputType
@@ -44,7 +44,7 @@ public class IndicatorMetadataPATCHInputType implements Serializable {
 
   private @Nullable AbstractClassificationMappingType defaultClassificationMapping;
 
-  private List<@Valid RegionalReferenceValueType> regionalReferenceValues = new ArrayList<>();
+  private @Nullable List<@Valid RegionalReferenceValueType> regionalReferenceValues = new ArrayList<>();
 
   private @Nullable BigDecimal displayOrder;
 
@@ -64,9 +64,9 @@ public class IndicatorMetadataPATCHInputType implements Serializable {
 
   private @Nullable String referenceDateNote;
 
-  private List<@Valid IndicatorPOSTInputTypeRefrencesToGeoresources> refrencesToGeoresources = new ArrayList<>();
+  private @Nullable List<@Valid IndicatorPOSTInputTypeRefrencesToGeoresources> refrencesToGeoresources = new ArrayList<>();
 
-  private List<@Valid IndicatorPOSTInputTypeRefrencesToOtherIndicators> refrencesToOtherIndicators = new ArrayList<>();
+  private @Nullable List<@Valid IndicatorPOSTInputTypeRefrencesToOtherIndicators> refrencesToOtherIndicators = new ArrayList<>();
 
   private List<String> tags = new ArrayList<>();
 
@@ -196,7 +196,7 @@ public class IndicatorMetadataPATCHInputType implements Serializable {
     this.defaultClassificationMapping = defaultClassificationMapping;
   }
 
-  public IndicatorMetadataPATCHInputType regionalReferenceValues(List<@Valid RegionalReferenceValueType> regionalReferenceValues) {
+  public IndicatorMetadataPATCHInputType regionalReferenceValues(@Nullable List<@Valid RegionalReferenceValueType> regionalReferenceValues) {
     this.regionalReferenceValues = regionalReferenceValues;
     return this;
   }
@@ -216,12 +216,12 @@ public class IndicatorMetadataPATCHInputType implements Serializable {
   
   @Schema(name = "regionalReferenceValues", description = "list of optional regional reference values (i.e. regional sum, average, spatiallyUnassignable)", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("regionalReferenceValues")
-  public List<@Valid RegionalReferenceValueType> getRegionalReferenceValues() {
+  public @Nullable List<@Valid RegionalReferenceValueType> getRegionalReferenceValues() {
     return regionalReferenceValues;
   }
 
   @JsonProperty("regionalReferenceValues")
-  public void setRegionalReferenceValues(List<@Valid RegionalReferenceValueType> regionalReferenceValues) {
+  public void setRegionalReferenceValues(@Nullable List<@Valid RegionalReferenceValueType> regionalReferenceValues) {
     this.regionalReferenceValues = regionalReferenceValues;
   }
 
@@ -414,7 +414,7 @@ public class IndicatorMetadataPATCHInputType implements Serializable {
     this.referenceDateNote = referenceDateNote;
   }
 
-  public IndicatorMetadataPATCHInputType refrencesToGeoresources(List<@Valid IndicatorPOSTInputTypeRefrencesToGeoresources> refrencesToGeoresources) {
+  public IndicatorMetadataPATCHInputType refrencesToGeoresources(@Nullable List<@Valid IndicatorPOSTInputTypeRefrencesToGeoresources> refrencesToGeoresources) {
     this.refrencesToGeoresources = refrencesToGeoresources;
     return this;
   }
@@ -434,16 +434,16 @@ public class IndicatorMetadataPATCHInputType implements Serializable {
   
   @Schema(name = "refrencesToGeoresources", description = "array of references to other georesource datasets. E.g., if an indicator is defined by performing geometric-topological operations, then the identifiers of those required georesources can be referenced here", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("refrencesToGeoresources")
-  public List<@Valid IndicatorPOSTInputTypeRefrencesToGeoresources> getRefrencesToGeoresources() {
+  public @Nullable List<@Valid IndicatorPOSTInputTypeRefrencesToGeoresources> getRefrencesToGeoresources() {
     return refrencesToGeoresources;
   }
 
   @JsonProperty("refrencesToGeoresources")
-  public void setRefrencesToGeoresources(List<@Valid IndicatorPOSTInputTypeRefrencesToGeoresources> refrencesToGeoresources) {
+  public void setRefrencesToGeoresources(@Nullable List<@Valid IndicatorPOSTInputTypeRefrencesToGeoresources> refrencesToGeoresources) {
     this.refrencesToGeoresources = refrencesToGeoresources;
   }
 
-  public IndicatorMetadataPATCHInputType refrencesToOtherIndicators(List<@Valid IndicatorPOSTInputTypeRefrencesToOtherIndicators> refrencesToOtherIndicators) {
+  public IndicatorMetadataPATCHInputType refrencesToOtherIndicators(@Nullable List<@Valid IndicatorPOSTInputTypeRefrencesToOtherIndicators> refrencesToOtherIndicators) {
     this.refrencesToOtherIndicators = refrencesToOtherIndicators;
     return this;
   }
@@ -463,12 +463,12 @@ public class IndicatorMetadataPATCHInputType implements Serializable {
   
   @Schema(name = "refrencesToOtherIndicators", description = "array of references to other indicators. E.g., if an indicator is defined by combining four other indicators, then the identifiers of those four indicators can be referenced here", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("refrencesToOtherIndicators")
-  public List<@Valid IndicatorPOSTInputTypeRefrencesToOtherIndicators> getRefrencesToOtherIndicators() {
+  public @Nullable List<@Valid IndicatorPOSTInputTypeRefrencesToOtherIndicators> getRefrencesToOtherIndicators() {
     return refrencesToOtherIndicators;
   }
 
   @JsonProperty("refrencesToOtherIndicators")
-  public void setRefrencesToOtherIndicators(List<@Valid IndicatorPOSTInputTypeRefrencesToOtherIndicators> refrencesToOtherIndicators) {
+  public void setRefrencesToOtherIndicators(@Nullable List<@Valid IndicatorPOSTInputTypeRefrencesToOtherIndicators> refrencesToOtherIndicators) {
     this.refrencesToOtherIndicators = refrencesToOtherIndicators;
   }
 

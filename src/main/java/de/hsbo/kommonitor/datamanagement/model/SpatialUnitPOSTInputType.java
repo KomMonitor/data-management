@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * SpatialUnitPOSTInputType
@@ -44,7 +44,7 @@ public class SpatialUnitPOSTInputType implements Serializable {
 
   private String spatialUnitLevel;
 
-  private Boolean isOutlineLayer = false;
+  private @Nullable Boolean isOutlineLayer = false;
 
   private @Nullable String outlineColor;
 
@@ -248,7 +248,7 @@ public class SpatialUnitPOSTInputType implements Serializable {
     this.spatialUnitLevel = spatialUnitLevel;
   }
 
-  public SpatialUnitPOSTInputType isOutlineLayer(Boolean isOutlineLayer) {
+  public SpatialUnitPOSTInputType isOutlineLayer(@Nullable Boolean isOutlineLayer) {
     this.isOutlineLayer = isOutlineLayer;
     return this;
   }
@@ -260,12 +260,12 @@ public class SpatialUnitPOSTInputType implements Serializable {
   
   @Schema(name = "isOutlineLayer", description = "if true, then KomMonitor web client map application will offer this spatial unit as outline layer in legend control", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("isOutlineLayer")
-  public Boolean getIsOutlineLayer() {
+  public @Nullable Boolean getIsOutlineLayer() {
     return isOutlineLayer;
   }
 
   @JsonProperty("isOutlineLayer")
-  public void setIsOutlineLayer(Boolean isOutlineLayer) {
+  public void setIsOutlineLayer(@Nullable Boolean isOutlineLayer) {
     this.isOutlineLayer = isOutlineLayer;
   }
 

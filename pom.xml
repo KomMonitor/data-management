@@ -395,6 +395,9 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.16.0</version>
+                <configuration>
+                    <release>${java.version}</release>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
@@ -657,6 +660,7 @@
                                         <dateLibrary>java8</dateLibrary>
                                         <serializableModel>true</serializableModel>
                                         <useSpringBoot4>true</useSpringBoot4>
+                                        <useJspecify>true</useJspecify>
                                         <hideGenerationTimestamp>true</hideGenerationTimestamp>
                                     </configOptions>
                                 </configuration>
@@ -740,7 +744,8 @@
                                     <configOptions>
                                         <sourceFolder>src/main/java</sourceFolder>
                                         <dateLibrary>java8</dateLibrary>
-                                        <useSpringBoot3>true</useSpringBoot3>
+                                        <useSpringBoot4>true</useSpringBoot4>
+                                        <useJspecify>true</useJspecify>
                                         <skipDefaultInterface>true</skipDefaultInterface>
                                         <useTags>true</useTags>
                                         <useResponseEntity>true</useResponseEntity>

@@ -11,8 +11,8 @@ import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.lang.Nullable;
 
 /**
  * LastModificationOverviewType

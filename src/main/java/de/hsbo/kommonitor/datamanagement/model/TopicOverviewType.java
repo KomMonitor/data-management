@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * TopicOverviewType
@@ -28,7 +28,7 @@ public class TopicOverviewType implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  private List<@Valid TopicOverviewType> subTopics = new ArrayList<>();
+  private @Nullable List<@Valid TopicOverviewType> subTopics = new ArrayList<>();
 
   private String topicDescription;
 
@@ -57,7 +57,7 @@ public class TopicOverviewType implements Serializable {
     this.displayOrder = displayOrder;
   }
 
-  public TopicOverviewType subTopics(List<@Valid TopicOverviewType> subTopics) {
+  public TopicOverviewType subTopics(@Nullable List<@Valid TopicOverviewType> subTopics) {
     this.subTopics = subTopics;
     return this;
   }
@@ -77,12 +77,12 @@ public class TopicOverviewType implements Serializable {
   
   @Schema(name = "subTopics", description = "optional list of subTopics", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("subTopics")
-  public List<@Valid TopicOverviewType> getSubTopics() {
+  public @Nullable List<@Valid TopicOverviewType> getSubTopics() {
     return subTopics;
   }
 
   @JsonProperty("subTopics")
-  public void setSubTopics(List<@Valid TopicOverviewType> subTopics) {
+  public void setSubTopics(@Nullable List<@Valid TopicOverviewType> subTopics) {
     this.subTopics = subTopics;
   }
 

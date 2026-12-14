@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * IndicatorPOSTInputTypeIndicatorValues
@@ -30,7 +30,7 @@ public class IndicatorPOSTInputTypeIndicatorValues implements Serializable {
 
   private @Nullable String spatialReferenceKey;
 
-  private IndicatorValueTypeEnum valueType = IndicatorValueTypeEnum.NUMERIC;
+  private @Nullable IndicatorValueTypeEnum valueType = IndicatorValueTypeEnum.NUMERIC;
 
   private List<@Valid IndicatorPOSTInputTypeValueMapping> valueMapping = new ArrayList<>();
 
@@ -66,7 +66,7 @@ public class IndicatorPOSTInputTypeIndicatorValues implements Serializable {
     this.spatialReferenceKey = spatialReferenceKey;
   }
 
-  public IndicatorPOSTInputTypeIndicatorValues valueType(IndicatorValueTypeEnum valueType) {
+  public IndicatorPOSTInputTypeIndicatorValues valueType(@Nullable IndicatorValueTypeEnum valueType) {
     this.valueType = valueType;
     return this;
   }
@@ -78,12 +78,12 @@ public class IndicatorPOSTInputTypeIndicatorValues implements Serializable {
   @Valid 
   @Schema(name = "valueType", description = "Informational field indicating the type of mapping values inside this container.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("valueType")
-  public IndicatorValueTypeEnum getValueType() {
+  public @Nullable IndicatorValueTypeEnum getValueType() {
     return valueType;
   }
 
   @JsonProperty("valueType")
-  public void setValueType(IndicatorValueTypeEnum valueType) {
+  public void setValueType(@Nullable IndicatorValueTypeEnum valueType) {
     this.valueType = valueType;
   }
 
