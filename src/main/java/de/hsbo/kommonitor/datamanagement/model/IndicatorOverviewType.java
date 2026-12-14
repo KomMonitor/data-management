@@ -1,9 +1,7 @@
 package de.hsbo.kommonitor.datamanagement.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
 import de.hsbo.kommonitor.datamanagement.model.AbstractClassificationMappingType;
 import de.hsbo.kommonitor.datamanagement.model.CommonMetadataType;
@@ -15,34 +13,33 @@ import de.hsbo.kommonitor.datamanagement.model.IndicatorTypeEnum;
 import de.hsbo.kommonitor.datamanagement.model.OgcServicesType;
 import de.hsbo.kommonitor.datamanagement.model.PermissionLevelType;
 import de.hsbo.kommonitor.datamanagement.model.RegionalReferenceValueType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.io.Serializable;
 import java.math.BigDecimal;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.io.Serializable;
-import java.time.OffsetDateTime;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * IndicatorOverviewType
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.23.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0")
 public class IndicatorOverviewType implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
   private @Nullable String abbreviation;
 
-  private List<String> permissions = new ArrayList<>();
+  private @Nullable List<String> permissions = new ArrayList<>();
 
   private List<String> applicableDates = new ArrayList<>();
 
@@ -72,7 +69,7 @@ public class IndicatorOverviewType implements Serializable {
 
   private CommonMetadataType metadata;
 
-  private List<@Valid OgcServicesType> ogcServices = new ArrayList<>();
+  private @Nullable List<@Valid OgcServicesType> ogcServices = new ArrayList<>();
 
   private String ownerId;
 
@@ -82,9 +79,9 @@ public class IndicatorOverviewType implements Serializable {
 
   private @Nullable String referenceDateNote;
 
-  private List<@Valid GeoresourceReferenceType> referencedGeoresources = new ArrayList<>();
+  private @Nullable List<@Valid GeoresourceReferenceType> referencedGeoresources = new ArrayList<>();
 
-  private List<@Valid IndicatorReferenceType> referencedIndicators = new ArrayList<>();
+  private @Nullable List<@Valid IndicatorReferenceType> referencedIndicators = new ArrayList<>();
 
   private List<String> tags = new ArrayList<>();
 
@@ -92,7 +89,7 @@ public class IndicatorOverviewType implements Serializable {
 
   private String unit;
 
-  private List<PermissionLevelType> userPermissions = new ArrayList<>();
+  private @Nullable List<PermissionLevelType> userPermissions = new ArrayList<>();
 
   private Boolean isPublic;
 
@@ -141,7 +138,7 @@ public class IndicatorOverviewType implements Serializable {
     this.abbreviation = abbreviation;
   }
 
-  public IndicatorOverviewType permissions(List<String> permissions) {
+  public IndicatorOverviewType permissions(@Nullable List<String> permissions) {
     this.permissions = permissions;
     return this;
   }
@@ -161,12 +158,12 @@ public class IndicatorOverviewType implements Serializable {
   
   @Schema(name = "permissions", description = "list of permissions on this entity", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("permissions")
-  public List<String> getPermissions() {
+  public @Nullable List<String> getPermissions() {
     return permissions;
   }
 
   @JsonProperty("permissions")
-  public void setPermissions(List<String> permissions) {
+  public void setPermissions(@Nullable List<String> permissions) {
     this.permissions = permissions;
   }
 
@@ -216,7 +213,7 @@ public class IndicatorOverviewType implements Serializable {
    * array of spatial unit levels for which the dataset is applicable
    * @return applicableSpatialUnits
    */
-  @NotNull @Valid 
+  @NotNull 
   @Schema(name = "applicableSpatialUnits", description = "array of spatial unit levels for which the dataset is applicable", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("applicableSpatialUnits")
   public List<@Valid IndicatorSpatialUnitJoinItem> getApplicableSpatialUnits() {
@@ -308,7 +305,7 @@ public class IndicatorOverviewType implements Serializable {
    * list of optional regional reference values (i.e. regional sum, average, spatiallyUnassignable)
    * @return regionalReferenceValues
    */
-  @NotNull @Valid 
+  @NotNull 
   @Schema(name = "regionalReferenceValues", description = "list of optional regional reference values (i.e. regional sum, average, spatiallyUnassignable)", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("regionalReferenceValues")
   public List<@Valid RegionalReferenceValueType> getRegionalReferenceValues() {
@@ -488,7 +485,7 @@ public class IndicatorOverviewType implements Serializable {
     this.metadata = metadata;
   }
 
-  public IndicatorOverviewType ogcServices(List<@Valid OgcServicesType> ogcServices) {
+  public IndicatorOverviewType ogcServices(@Nullable List<@Valid OgcServicesType> ogcServices) {
     this.ogcServices = ogcServices;
     return this;
   }
@@ -505,15 +502,15 @@ public class IndicatorOverviewType implements Serializable {
    * list of available OGC services for that indicator for different spatial units
    * @return ogcServices
    */
-  @Valid 
+  
   @Schema(name = "ogcServices", description = "list of available OGC services for that indicator for different spatial units", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("ogcServices")
-  public List<@Valid OgcServicesType> getOgcServices() {
+  public @Nullable List<@Valid OgcServicesType> getOgcServices() {
     return ogcServices;
   }
 
   @JsonProperty("ogcServices")
-  public void setOgcServices(List<@Valid OgcServicesType> ogcServices) {
+  public void setOgcServices(@Nullable List<@Valid OgcServicesType> ogcServices) {
     this.ogcServices = ogcServices;
   }
 
@@ -601,7 +598,7 @@ public class IndicatorOverviewType implements Serializable {
     this.referenceDateNote = referenceDateNote;
   }
 
-  public IndicatorOverviewType referencedGeoresources(List<@Valid GeoresourceReferenceType> referencedGeoresources) {
+  public IndicatorOverviewType referencedGeoresources(@Nullable List<@Valid GeoresourceReferenceType> referencedGeoresources) {
     this.referencedGeoresources = referencedGeoresources;
     return this;
   }
@@ -618,19 +615,19 @@ public class IndicatorOverviewType implements Serializable {
    * list of references to georesources
    * @return referencedGeoresources
    */
-  @Valid 
+  
   @Schema(name = "referencedGeoresources", description = "list of references to georesources", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("referencedGeoresources")
-  public List<@Valid GeoresourceReferenceType> getReferencedGeoresources() {
+  public @Nullable List<@Valid GeoresourceReferenceType> getReferencedGeoresources() {
     return referencedGeoresources;
   }
 
   @JsonProperty("referencedGeoresources")
-  public void setReferencedGeoresources(List<@Valid GeoresourceReferenceType> referencedGeoresources) {
+  public void setReferencedGeoresources(@Nullable List<@Valid GeoresourceReferenceType> referencedGeoresources) {
     this.referencedGeoresources = referencedGeoresources;
   }
 
-  public IndicatorOverviewType referencedIndicators(List<@Valid IndicatorReferenceType> referencedIndicators) {
+  public IndicatorOverviewType referencedIndicators(@Nullable List<@Valid IndicatorReferenceType> referencedIndicators) {
     this.referencedIndicators = referencedIndicators;
     return this;
   }
@@ -647,15 +644,15 @@ public class IndicatorOverviewType implements Serializable {
    * list of references to other indicators
    * @return referencedIndicators
    */
-  @Valid 
+  
   @Schema(name = "referencedIndicators", description = "list of references to other indicators", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("referencedIndicators")
-  public List<@Valid IndicatorReferenceType> getReferencedIndicators() {
+  public @Nullable List<@Valid IndicatorReferenceType> getReferencedIndicators() {
     return referencedIndicators;
   }
 
   @JsonProperty("referencedIndicators")
-  public void setReferencedIndicators(List<@Valid IndicatorReferenceType> referencedIndicators) {
+  public void setReferencedIndicators(@Nullable List<@Valid IndicatorReferenceType> referencedIndicators) {
     this.referencedIndicators = referencedIndicators;
   }
 
@@ -730,7 +727,7 @@ public class IndicatorOverviewType implements Serializable {
     this.unit = unit;
   }
 
-  public IndicatorOverviewType userPermissions(List<PermissionLevelType> userPermissions) {
+  public IndicatorOverviewType userPermissions(@Nullable List<PermissionLevelType> userPermissions) {
     this.userPermissions = userPermissions;
     return this;
   }
@@ -747,15 +744,15 @@ public class IndicatorOverviewType implements Serializable {
    * list of permissions that are effective on this dataset for the current user
    * @return userPermissions
    */
-  @Valid 
+  
   @Schema(name = "userPermissions", description = "list of permissions that are effective on this dataset for the current user", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("userPermissions")
-  public List<PermissionLevelType> getUserPermissions() {
+  public @Nullable List<PermissionLevelType> getUserPermissions() {
     return userPermissions;
   }
 
   @JsonProperty("userPermissions")
-  public void setUserPermissions(List<PermissionLevelType> userPermissions) {
+  public void setUserPermissions(@Nullable List<PermissionLevelType> userPermissions) {
     this.userPermissions = userPermissions;
   }
 

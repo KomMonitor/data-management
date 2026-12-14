@@ -1,41 +1,38 @@
 package de.hsbo.kommonitor.datamanagement.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
 import de.hsbo.kommonitor.datamanagement.model.IndicatorPOSTInputTypeValueMapping;
 import de.hsbo.kommonitor.datamanagement.model.IndicatorValueTypeEnum;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.io.Serializable;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.io.Serializable;
-import java.time.OffsetDateTime;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * IndicatorPOSTInputTypeIndicatorValues
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.23.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0")
 public class IndicatorPOSTInputTypeIndicatorValues implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
   private @Nullable String spatialReferenceKey;
 
-  private IndicatorValueTypeEnum valueType = IndicatorValueTypeEnum.NUMERIC;
+  private @Nullable IndicatorValueTypeEnum valueType = IndicatorValueTypeEnum.NUMERIC;
 
-  private List<IndicatorPOSTInputTypeValueMapping> valueMapping = new ArrayList<>();
+  private List<@Valid IndicatorPOSTInputTypeValueMapping> valueMapping = new ArrayList<>();
 
   public IndicatorPOSTInputTypeIndicatorValues() {
     super();
@@ -44,7 +41,7 @@ public class IndicatorPOSTInputTypeIndicatorValues implements Serializable {
   /**
    * Constructor with only required parameters
    */
-  public IndicatorPOSTInputTypeIndicatorValues(List<IndicatorPOSTInputTypeValueMapping> valueMapping) {
+  public IndicatorPOSTInputTypeIndicatorValues(List<@Valid IndicatorPOSTInputTypeValueMapping> valueMapping) {
     this.valueMapping = valueMapping;
   }
 
@@ -69,7 +66,7 @@ public class IndicatorPOSTInputTypeIndicatorValues implements Serializable {
     this.spatialReferenceKey = spatialReferenceKey;
   }
 
-  public IndicatorPOSTInputTypeIndicatorValues valueType(IndicatorValueTypeEnum valueType) {
+  public IndicatorPOSTInputTypeIndicatorValues valueType(@Nullable IndicatorValueTypeEnum valueType) {
     this.valueType = valueType;
     return this;
   }
@@ -81,16 +78,16 @@ public class IndicatorPOSTInputTypeIndicatorValues implements Serializable {
   @Valid 
   @Schema(name = "valueType", description = "Informational field indicating the type of mapping values inside this container.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("valueType")
-  public IndicatorValueTypeEnum getValueType() {
+  public @Nullable IndicatorValueTypeEnum getValueType() {
     return valueType;
   }
 
   @JsonProperty("valueType")
-  public void setValueType(IndicatorValueTypeEnum valueType) {
+  public void setValueType(@Nullable IndicatorValueTypeEnum valueType) {
     this.valueType = valueType;
   }
 
-  public IndicatorPOSTInputTypeIndicatorValues valueMapping(List<IndicatorPOSTInputTypeValueMapping> valueMapping) {
+  public IndicatorPOSTInputTypeIndicatorValues valueMapping(List<@Valid IndicatorPOSTInputTypeValueMapping> valueMapping) {
     this.valueMapping = valueMapping;
     return this;
   }
@@ -107,15 +104,15 @@ public class IndicatorPOSTInputTypeIndicatorValues implements Serializable {
    * an array of entries mapping an indicator value to a timestamp as mapping key
    * @return valueMapping
    */
-  @NotNull @Valid 
+  @NotNull 
   @Schema(name = "valueMapping", description = "an array of entries mapping an indicator value to a timestamp as mapping key", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("valueMapping")
-  public List<IndicatorPOSTInputTypeValueMapping> getValueMapping() {
+  public List<@Valid IndicatorPOSTInputTypeValueMapping> getValueMapping() {
     return valueMapping;
   }
 
   @JsonProperty("valueMapping")
-  public void setValueMapping(List<IndicatorPOSTInputTypeValueMapping> valueMapping) {
+  public void setValueMapping(List<@Valid IndicatorPOSTInputTypeValueMapping> valueMapping) {
     this.valueMapping = valueMapping;
   }
 

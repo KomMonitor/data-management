@@ -1,27 +1,24 @@
 package de.hsbo.kommonitor.datamanagement.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.io.Serializable;
-import java.time.OffsetDateTime;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
+import java.io.Serializable;
+import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * a spatial unit member of a hierarchy. The ordering is kept coherent in both representations - hierarchyLevel is always set and the neighbouring spatial units are derived from it.
  */
 
 @Schema(name = "SpatialUnitHierarchyMemberType", description = "a spatial unit member of a hierarchy. The ordering is kept coherent in both representations - hierarchyLevel is always set and the neighbouring spatial units are derived from it.")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.23.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0")
 public class SpatialUnitHierarchyMemberType implements Serializable {
 
   private static final long serialVersionUID = 1L;

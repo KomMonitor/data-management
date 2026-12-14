@@ -1,35 +1,32 @@
 package de.hsbo.kommonitor.datamanagement.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import de.hsbo.kommonitor.datamanagement.model.PermissionLevelType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.io.Serializable;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.io.Serializable;
-import java.time.OffsetDateTime;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * IndicatorSpatialUnitJoinItem
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.23.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0")
 public class IndicatorSpatialUnitJoinItem implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  private List<String> permissions = new ArrayList<>();
+  private @Nullable List<String> permissions = new ArrayList<>();
 
   private @Nullable String ownerId;
 
@@ -37,7 +34,7 @@ public class IndicatorSpatialUnitJoinItem implements Serializable {
 
   private String spatialUnitName;
 
-  private List<PermissionLevelType> userPermissions = new ArrayList<>();
+  private @Nullable List<PermissionLevelType> userPermissions = new ArrayList<>();
 
   private @Nullable Boolean isPublic;
 
@@ -53,7 +50,7 @@ public class IndicatorSpatialUnitJoinItem implements Serializable {
     this.spatialUnitName = spatialUnitName;
   }
 
-  public IndicatorSpatialUnitJoinItem permissions(List<String> permissions) {
+  public IndicatorSpatialUnitJoinItem permissions(@Nullable List<String> permissions) {
     this.permissions = permissions;
     return this;
   }
@@ -73,12 +70,12 @@ public class IndicatorSpatialUnitJoinItem implements Serializable {
   
   @Schema(name = "permissions", description = "list of permissions on this entity", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("permissions")
-  public List<String> getPermissions() {
+  public @Nullable List<String> getPermissions() {
     return permissions;
   }
 
   @JsonProperty("permissions")
-  public void setPermissions(List<String> permissions) {
+  public void setPermissions(@Nullable List<String> permissions) {
     this.permissions = permissions;
   }
 
@@ -145,7 +142,7 @@ public class IndicatorSpatialUnitJoinItem implements Serializable {
     this.spatialUnitName = spatialUnitName;
   }
 
-  public IndicatorSpatialUnitJoinItem userPermissions(List<PermissionLevelType> userPermissions) {
+  public IndicatorSpatialUnitJoinItem userPermissions(@Nullable List<PermissionLevelType> userPermissions) {
     this.userPermissions = userPermissions;
     return this;
   }
@@ -162,15 +159,15 @@ public class IndicatorSpatialUnitJoinItem implements Serializable {
    * list of permissions that are effective on this dataset for the current user
    * @return userPermissions
    */
-  @Valid 
+  
   @Schema(name = "userPermissions", description = "list of permissions that are effective on this dataset for the current user", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("userPermissions")
-  public List<PermissionLevelType> getUserPermissions() {
+  public @Nullable List<PermissionLevelType> getUserPermissions() {
     return userPermissions;
   }
 
   @JsonProperty("userPermissions")
-  public void setUserPermissions(List<PermissionLevelType> userPermissions) {
+  public void setUserPermissions(@Nullable List<PermissionLevelType> userPermissions) {
     this.userPermissions = userPermissions;
   }
 

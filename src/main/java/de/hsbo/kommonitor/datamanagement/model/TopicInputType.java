@@ -1,37 +1,34 @@
 package de.hsbo.kommonitor.datamanagement.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
 import de.hsbo.kommonitor.datamanagement.model.TopicResourceEnum;
 import de.hsbo.kommonitor.datamanagement.model.TopicTypeEnum;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.io.Serializable;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.io.Serializable;
-import java.time.OffsetDateTime;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * TopicInputType
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.23.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0")
 public class TopicInputType implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  private List<@Valid TopicInputType> subTopics = new ArrayList<>();
+  private @Nullable List<@Valid TopicInputType> subTopics = new ArrayList<>();
 
   private String topicDescription;
 
@@ -56,7 +53,7 @@ public class TopicInputType implements Serializable {
     this.topicType = topicType;
   }
 
-  public TopicInputType subTopics(List<@Valid TopicInputType> subTopics) {
+  public TopicInputType subTopics(@Nullable List<@Valid TopicInputType> subTopics) {
     this.subTopics = subTopics;
     return this;
   }
@@ -73,15 +70,15 @@ public class TopicInputType implements Serializable {
    * optional list of subTopics
    * @return subTopics
    */
-  @Valid 
+  
   @Schema(name = "subTopics", description = "optional list of subTopics", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("subTopics")
-  public List<@Valid TopicInputType> getSubTopics() {
+  public @Nullable List<@Valid TopicInputType> getSubTopics() {
     return subTopics;
   }
 
   @JsonProperty("subTopics")
-  public void setSubTopics(List<@Valid TopicInputType> subTopics) {
+  public void setSubTopics(@Nullable List<@Valid TopicInputType> subTopics) {
     this.subTopics = subTopics;
   }
 

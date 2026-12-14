@@ -1,30 +1,27 @@
 package de.hsbo.kommonitor.datamanagement.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import de.hsbo.kommonitor.datamanagement.model.AdminRoleType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.io.Serializable;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.io.Serializable;
-import java.time.OffsetDateTime;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * GroupAdminRolesPUTInputType
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.23.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0")
 public class GroupAdminRolesPUTInputType implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -129,7 +126,7 @@ public class GroupAdminRolesPUTInputType implements Serializable {
    * Admin roles that refer to the organizational unit
    * @return adminRoles
    */
-  @NotNull @Valid 
+  @NotNull 
   @Schema(name = "adminRoles", description = "Admin roles that refer to the organizational unit", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("adminRoles")
   public List<AdminRoleType> getAdminRoles() {

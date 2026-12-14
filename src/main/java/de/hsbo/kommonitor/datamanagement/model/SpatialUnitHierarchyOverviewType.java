@@ -1,31 +1,28 @@
 package de.hsbo.kommonitor.datamanagement.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import de.hsbo.kommonitor.datamanagement.model.SpatialUnitHierarchyMemberType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.io.Serializable;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.io.Serializable;
-import java.time.OffsetDateTime;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * metadata of a mandant-owned spatial unit hierarchy and its ordered members
  */
 
 @Schema(name = "SpatialUnitHierarchyOverviewType", description = "metadata of a mandant-owned spatial unit hierarchy and its ordered members")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.23.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0")
 public class SpatialUnitHierarchyOverviewType implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -40,7 +37,7 @@ public class SpatialUnitHierarchyOverviewType implements Serializable {
 
   private Boolean isPublic;
 
-  private List<@Valid SpatialUnitHierarchyMemberType> members = new ArrayList<>();
+  private @Nullable List<@Valid SpatialUnitHierarchyMemberType> members = new ArrayList<>();
 
   public SpatialUnitHierarchyOverviewType() {
     super();
@@ -161,7 +158,7 @@ public class SpatialUnitHierarchyOverviewType implements Serializable {
     this.isPublic = isPublic;
   }
 
-  public SpatialUnitHierarchyOverviewType members(List<@Valid SpatialUnitHierarchyMemberType> members) {
+  public SpatialUnitHierarchyOverviewType members(@Nullable List<@Valid SpatialUnitHierarchyMemberType> members) {
     this.members = members;
     return this;
   }
@@ -178,15 +175,15 @@ public class SpatialUnitHierarchyOverviewType implements Serializable {
    * the ordered spatial units that are members of this hierarchy
    * @return members
    */
-  @Valid 
+  
   @Schema(name = "members", description = "the ordered spatial units that are members of this hierarchy", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("members")
-  public List<@Valid SpatialUnitHierarchyMemberType> getMembers() {
+  public @Nullable List<@Valid SpatialUnitHierarchyMemberType> getMembers() {
     return members;
   }
 
   @JsonProperty("members")
-  public void setMembers(List<@Valid SpatialUnitHierarchyMemberType> members) {
+  public void setMembers(@Nullable List<@Valid SpatialUnitHierarchyMemberType> members) {
     this.members = members;
   }
 

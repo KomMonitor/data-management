@@ -1,46 +1,43 @@
 package de.hsbo.kommonitor.datamanagement.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitPermissionOverviewElementType;
 import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitPermissionOverviewSpatialUnitElementType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.io.Serializable;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.io.Serializable;
-import java.time.OffsetDateTime;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * OrganizationalUnitPermissionOverviewTypePermissions
  */
 
 @JsonTypeName("OrganizationalUnitPermissionOverviewType_permissions")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.23.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0")
 public class OrganizationalUnitPermissionOverviewTypePermissions implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  private List<@Valid OrganizationalUnitPermissionOverviewElementType> georesources = new ArrayList<>();
+  private @Nullable List<@Valid OrganizationalUnitPermissionOverviewElementType> georesources = new ArrayList<>();
 
-  private List<@Valid OrganizationalUnitPermissionOverviewElementType> spatialunits = new ArrayList<>();
+  private @Nullable List<@Valid OrganizationalUnitPermissionOverviewElementType> spatialunits = new ArrayList<>();
 
-  private List<@Valid OrganizationalUnitPermissionOverviewElementType> indicators = new ArrayList<>();
+  private @Nullable List<@Valid OrganizationalUnitPermissionOverviewElementType> indicators = new ArrayList<>();
 
-  private List<OrganizationalUnitPermissionOverviewSpatialUnitElementType> indicatorspatialunits = new ArrayList<>();
+  private @Nullable List<@Valid OrganizationalUnitPermissionOverviewSpatialUnitElementType> indicatorspatialunits = new ArrayList<>();
 
-  public OrganizationalUnitPermissionOverviewTypePermissions georesources(List<@Valid OrganizationalUnitPermissionOverviewElementType> georesources) {
+  public OrganizationalUnitPermissionOverviewTypePermissions georesources(@Nullable List<@Valid OrganizationalUnitPermissionOverviewElementType> georesources) {
     this.georesources = georesources;
     return this;
   }
@@ -57,19 +54,19 @@ public class OrganizationalUnitPermissionOverviewTypePermissions implements Seri
    * Get georesources
    * @return georesources
    */
-  @Valid 
+  
   @Schema(name = "georesources", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("georesources")
-  public List<@Valid OrganizationalUnitPermissionOverviewElementType> getGeoresources() {
+  public @Nullable List<@Valid OrganizationalUnitPermissionOverviewElementType> getGeoresources() {
     return georesources;
   }
 
   @JsonProperty("georesources")
-  public void setGeoresources(List<@Valid OrganizationalUnitPermissionOverviewElementType> georesources) {
+  public void setGeoresources(@Nullable List<@Valid OrganizationalUnitPermissionOverviewElementType> georesources) {
     this.georesources = georesources;
   }
 
-  public OrganizationalUnitPermissionOverviewTypePermissions spatialunits(List<@Valid OrganizationalUnitPermissionOverviewElementType> spatialunits) {
+  public OrganizationalUnitPermissionOverviewTypePermissions spatialunits(@Nullable List<@Valid OrganizationalUnitPermissionOverviewElementType> spatialunits) {
     this.spatialunits = spatialunits;
     return this;
   }
@@ -86,19 +83,19 @@ public class OrganizationalUnitPermissionOverviewTypePermissions implements Seri
    * Get spatialunits
    * @return spatialunits
    */
-  @Valid 
+  
   @Schema(name = "spatialunits", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("spatialunits")
-  public List<@Valid OrganizationalUnitPermissionOverviewElementType> getSpatialunits() {
+  public @Nullable List<@Valid OrganizationalUnitPermissionOverviewElementType> getSpatialunits() {
     return spatialunits;
   }
 
   @JsonProperty("spatialunits")
-  public void setSpatialunits(List<@Valid OrganizationalUnitPermissionOverviewElementType> spatialunits) {
+  public void setSpatialunits(@Nullable List<@Valid OrganizationalUnitPermissionOverviewElementType> spatialunits) {
     this.spatialunits = spatialunits;
   }
 
-  public OrganizationalUnitPermissionOverviewTypePermissions indicators(List<@Valid OrganizationalUnitPermissionOverviewElementType> indicators) {
+  public OrganizationalUnitPermissionOverviewTypePermissions indicators(@Nullable List<@Valid OrganizationalUnitPermissionOverviewElementType> indicators) {
     this.indicators = indicators;
     return this;
   }
@@ -115,19 +112,19 @@ public class OrganizationalUnitPermissionOverviewTypePermissions implements Seri
    * Get indicators
    * @return indicators
    */
-  @Valid 
+  
   @Schema(name = "indicators", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("indicators")
-  public List<@Valid OrganizationalUnitPermissionOverviewElementType> getIndicators() {
+  public @Nullable List<@Valid OrganizationalUnitPermissionOverviewElementType> getIndicators() {
     return indicators;
   }
 
   @JsonProperty("indicators")
-  public void setIndicators(List<@Valid OrganizationalUnitPermissionOverviewElementType> indicators) {
+  public void setIndicators(@Nullable List<@Valid OrganizationalUnitPermissionOverviewElementType> indicators) {
     this.indicators = indicators;
   }
 
-  public OrganizationalUnitPermissionOverviewTypePermissions indicatorspatialunits(List<OrganizationalUnitPermissionOverviewSpatialUnitElementType> indicatorspatialunits) {
+  public OrganizationalUnitPermissionOverviewTypePermissions indicatorspatialunits(@Nullable List<@Valid OrganizationalUnitPermissionOverviewSpatialUnitElementType> indicatorspatialunits) {
     this.indicatorspatialunits = indicatorspatialunits;
     return this;
   }
@@ -144,15 +141,15 @@ public class OrganizationalUnitPermissionOverviewTypePermissions implements Seri
    * Get indicatorspatialunits
    * @return indicatorspatialunits
    */
-  @Valid 
+  
   @Schema(name = "indicatorspatialunits", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("indicatorspatialunits")
-  public List<OrganizationalUnitPermissionOverviewSpatialUnitElementType> getIndicatorspatialunits() {
+  public @Nullable List<@Valid OrganizationalUnitPermissionOverviewSpatialUnitElementType> getIndicatorspatialunits() {
     return indicatorspatialunits;
   }
 
   @JsonProperty("indicatorspatialunits")
-  public void setIndicatorspatialunits(List<OrganizationalUnitPermissionOverviewSpatialUnitElementType> indicatorspatialunits) {
+  public void setIndicatorspatialunits(@Nullable List<@Valid OrganizationalUnitPermissionOverviewSpatialUnitElementType> indicatorspatialunits) {
     this.indicatorspatialunits = indicatorspatialunits;
   }
 

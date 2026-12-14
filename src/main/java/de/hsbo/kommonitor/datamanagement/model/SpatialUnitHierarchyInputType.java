@@ -1,27 +1,24 @@
 package de.hsbo.kommonitor.datamanagement.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.io.Serializable;
-import java.time.OffsetDateTime;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
+import java.io.Serializable;
+import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * input for updating a mandant-owned spatial unit hierarchy. The owning mandant is immutable and must match the hierarchy&#39;s current mandant.
  */
 
 @Schema(name = "SpatialUnitHierarchyInputType", description = "input for updating a mandant-owned spatial unit hierarchy. The owning mandant is immutable and must match the hierarchy's current mandant.")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.23.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0")
 public class SpatialUnitHierarchyInputType implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -32,7 +29,7 @@ public class SpatialUnitHierarchyInputType implements Serializable {
 
   private String mandantId;
 
-  private Boolean isPublic = false;
+  private @Nullable Boolean isPublic = false;
 
   public SpatialUnitHierarchyInputType() {
     super();
@@ -109,7 +106,7 @@ public class SpatialUnitHierarchyInputType implements Serializable {
     this.mandantId = mandantId;
   }
 
-  public SpatialUnitHierarchyInputType isPublic(Boolean isPublic) {
+  public SpatialUnitHierarchyInputType isPublic(@Nullable Boolean isPublic) {
     this.isPublic = isPublic;
     return this;
   }
@@ -121,12 +118,12 @@ public class SpatialUnitHierarchyInputType implements Serializable {
   
   @Schema(name = "isPublic", example = "true", description = "flag whether the hierarchy is publicly accessible", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("isPublic")
-  public Boolean getIsPublic() {
+  public @Nullable Boolean getIsPublic() {
     return isPublic;
   }
 
   @JsonProperty("isPublic")
-  public void setIsPublic(Boolean isPublic) {
+  public void setIsPublic(@Nullable Boolean isPublic) {
     this.isPublic = isPublic;
   }
 

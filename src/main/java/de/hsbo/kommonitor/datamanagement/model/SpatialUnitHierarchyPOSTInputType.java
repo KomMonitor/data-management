@@ -1,31 +1,28 @@
 package de.hsbo.kommonitor.datamanagement.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import de.hsbo.kommonitor.datamanagement.model.SpatialUnitHierarchyMemberInputType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.io.Serializable;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.io.Serializable;
-import java.time.OffsetDateTime;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * input for creating a mandant-owned spatial unit hierarchy, optionally with its ordered spatial unit members
  */
 
 @Schema(name = "SpatialUnitHierarchyPOSTInputType", description = "input for creating a mandant-owned spatial unit hierarchy, optionally with its ordered spatial unit members")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.23.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0")
 public class SpatialUnitHierarchyPOSTInputType implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -36,9 +33,9 @@ public class SpatialUnitHierarchyPOSTInputType implements Serializable {
 
   private String mandantId;
 
-  private Boolean isPublic = false;
+  private @Nullable Boolean isPublic = false;
 
-  private List<@Valid SpatialUnitHierarchyMemberInputType> members = new ArrayList<>();
+  private @Nullable List<@Valid SpatialUnitHierarchyMemberInputType> members = new ArrayList<>();
 
   public SpatialUnitHierarchyPOSTInputType() {
     super();
@@ -115,7 +112,7 @@ public class SpatialUnitHierarchyPOSTInputType implements Serializable {
     this.mandantId = mandantId;
   }
 
-  public SpatialUnitHierarchyPOSTInputType isPublic(Boolean isPublic) {
+  public SpatialUnitHierarchyPOSTInputType isPublic(@Nullable Boolean isPublic) {
     this.isPublic = isPublic;
     return this;
   }
@@ -127,16 +124,16 @@ public class SpatialUnitHierarchyPOSTInputType implements Serializable {
   
   @Schema(name = "isPublic", example = "false", description = "flag whether the hierarchy is publicly accessible", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("isPublic")
-  public Boolean getIsPublic() {
+  public @Nullable Boolean getIsPublic() {
     return isPublic;
   }
 
   @JsonProperty("isPublic")
-  public void setIsPublic(Boolean isPublic) {
+  public void setIsPublic(@Nullable Boolean isPublic) {
     this.isPublic = isPublic;
   }
 
-  public SpatialUnitHierarchyPOSTInputType members(List<@Valid SpatialUnitHierarchyMemberInputType> members) {
+  public SpatialUnitHierarchyPOSTInputType members(@Nullable List<@Valid SpatialUnitHierarchyMemberInputType> members) {
     this.members = members;
     return this;
   }
@@ -153,15 +150,15 @@ public class SpatialUnitHierarchyPOSTInputType implements Serializable {
    * optional ordered list of existing spatial units to place into the new hierarchy. All members must belong to the same mandant as the hierarchy.
    * @return members
    */
-  @Valid 
+  
   @Schema(name = "members", description = "optional ordered list of existing spatial units to place into the new hierarchy. All members must belong to the same mandant as the hierarchy.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("members")
-  public List<@Valid SpatialUnitHierarchyMemberInputType> getMembers() {
+  public @Nullable List<@Valid SpatialUnitHierarchyMemberInputType> getMembers() {
     return members;
   }
 
   @JsonProperty("members")
-  public void setMembers(List<@Valid SpatialUnitHierarchyMemberInputType> members) {
+  public void setMembers(@Nullable List<@Valid SpatialUnitHierarchyMemberInputType> members) {
     this.members = members;
   }
 

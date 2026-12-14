@@ -1,28 +1,25 @@
 package de.hsbo.kommonitor.datamanagement.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import de.hsbo.kommonitor.datamanagement.model.CommonMetadataType;
-import java.math.BigDecimal;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.io.Serializable;
-import java.time.OffsetDateTime;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * SpatialUnitPATCHInputType
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.23.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0")
 public class SpatialUnitPATCHInputType implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -31,7 +28,7 @@ public class SpatialUnitPATCHInputType implements Serializable {
 
   private CommonMetadataType metadata;
 
-  private Boolean isOutlineLayer = false;
+  private @Nullable Boolean isOutlineLayer = false;
 
   private @Nullable String outlineColor;
 
@@ -93,7 +90,7 @@ public class SpatialUnitPATCHInputType implements Serializable {
     this.metadata = metadata;
   }
 
-  public SpatialUnitPATCHInputType isOutlineLayer(Boolean isOutlineLayer) {
+  public SpatialUnitPATCHInputType isOutlineLayer(@Nullable Boolean isOutlineLayer) {
     this.isOutlineLayer = isOutlineLayer;
     return this;
   }
@@ -105,12 +102,12 @@ public class SpatialUnitPATCHInputType implements Serializable {
   
   @Schema(name = "isOutlineLayer", description = "if true, then KomMonitor web client map application will offer this spatial unit as outline layer in legend control", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("isOutlineLayer")
-  public Boolean getIsOutlineLayer() {
+  public @Nullable Boolean getIsOutlineLayer() {
     return isOutlineLayer;
   }
 
   @JsonProperty("isOutlineLayer")
-  public void setIsOutlineLayer(Boolean isOutlineLayer) {
+  public void setIsOutlineLayer(@Nullable Boolean isOutlineLayer) {
     this.isOutlineLayer = isOutlineLayer;
   }
 

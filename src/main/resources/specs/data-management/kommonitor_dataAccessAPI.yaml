@@ -550,6 +550,7 @@ paths:
             examples:
               permissionLevelInput:
                 $ref: './examples.yaml#/components/examples/PermissionLevelInput'
+        required: true
       responses:
         "204":
           description: No Content
@@ -591,6 +592,7 @@ paths:
             examples:
               ownerInput:
                 $ref: './examples.yaml#/components/examples/OwnerInput'
+        required: true
       responses:
         "204":
           description: No Content
@@ -2686,7 +2688,12 @@ paths:
           description: resourceType
           required: false
           schema:
-            $ref: "#/components/schemas/ResourceType"
+            type: string
+            enum:
+              - georesources
+              - spatialunits
+              - indicators
+              - indicatorspatialunits
       responses:
         "200":
           description: OK
@@ -7393,6 +7400,7 @@ paths:
             examples:
               permissionLevelInput:
                 $ref: './examples.yaml#/components/examples/PermissionLevelInput'
+        required: true
       responses:
         "204":
           description: No Content
@@ -7422,6 +7430,7 @@ paths:
             examples:
               ownerInput:
                 $ref: './examples.yaml#/components/examples/OwnerInput'
+        required: true
       responses:
         "204":
           description: No Content
@@ -7606,12 +7615,10 @@ components:
           type: number
           format: float
           description: regional sum value
-
         regionalAverage:
           type: number
           format: float
           description: regional average value
-
         spatiallyUnassignable:
           type: number
           format: float
@@ -8192,13 +8199,9 @@ components:
     TopicDisplayOrderModeInputType:
       title: TopicDisplayOrderModeInputType
       required:
-        #        - topicResource
         - orderMode
       type: object
       properties:
-        #        topicResource:
-        #          description: topic resource indicating if the topic object corresponds to an indicator or to a georesource
-        #          $ref: '#/components/schemas/TopicResourceEnum'
         orderMode:
           description: the mode which should be used for ordering topics
           $ref: '#/components/schemas/TopicOrderModeEnum'
@@ -8664,7 +8667,7 @@ components:
       type: string
       enum:
         - georesources
-        - spatialunits,
+        - spatialunits
         - indicators
         - indicatorspatialunits
     OrganizationalUnitPermissionOverviewElementType:

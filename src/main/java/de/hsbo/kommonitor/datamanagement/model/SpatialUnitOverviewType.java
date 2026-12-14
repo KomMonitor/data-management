@@ -1,41 +1,38 @@
 package de.hsbo.kommonitor.datamanagement.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import de.hsbo.kommonitor.datamanagement.model.CommonMetadataType;
 import de.hsbo.kommonitor.datamanagement.model.PeriodOfValidityType;
 import de.hsbo.kommonitor.datamanagement.model.PermissionLevelType;
 import de.hsbo.kommonitor.datamanagement.model.SpatialUnitHierarchyMembershipType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.io.Serializable;
 import java.math.BigDecimal;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.io.Serializable;
-import java.time.OffsetDateTime;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * SpatialUnitOverviewType
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.23.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0")
 public class SpatialUnitOverviewType implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
   private List<String> permissions = new ArrayList<>();
 
-  private List<@Valid PeriodOfValidityType> availablePeriodsOfValidity = new ArrayList<>();
+  private @Nullable List<@Valid PeriodOfValidityType> availablePeriodsOfValidity = new ArrayList<>();
 
   private Boolean isPublic;
 
@@ -43,7 +40,7 @@ public class SpatialUnitOverviewType implements Serializable {
 
   private @Nullable String mandantId;
 
-  private List<@Valid SpatialUnitHierarchyMembershipType> hierarchies = new ArrayList<>();
+  private @Nullable List<@Valid SpatialUnitHierarchyMembershipType> hierarchies = new ArrayList<>();
 
   private String spatialUnitId;
 
@@ -110,7 +107,7 @@ public class SpatialUnitOverviewType implements Serializable {
     this.permissions = permissions;
   }
 
-  public SpatialUnitOverviewType availablePeriodsOfValidity(List<@Valid PeriodOfValidityType> availablePeriodsOfValidity) {
+  public SpatialUnitOverviewType availablePeriodsOfValidity(@Nullable List<@Valid PeriodOfValidityType> availablePeriodsOfValidity) {
     this.availablePeriodsOfValidity = availablePeriodsOfValidity;
     return this;
   }
@@ -127,15 +124,15 @@ public class SpatialUnitOverviewType implements Serializable {
    * Get availablePeriodsOfValidity
    * @return availablePeriodsOfValidity
    */
-  @Valid 
+  
   @Schema(name = "availablePeriodsOfValidity", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("availablePeriodsOfValidity")
-  public List<@Valid PeriodOfValidityType> getAvailablePeriodsOfValidity() {
+  public @Nullable List<@Valid PeriodOfValidityType> getAvailablePeriodsOfValidity() {
     return availablePeriodsOfValidity;
   }
 
   @JsonProperty("availablePeriodsOfValidity")
-  public void setAvailablePeriodsOfValidity(List<@Valid PeriodOfValidityType> availablePeriodsOfValidity) {
+  public void setAvailablePeriodsOfValidity(@Nullable List<@Valid PeriodOfValidityType> availablePeriodsOfValidity) {
     this.availablePeriodsOfValidity = availablePeriodsOfValidity;
   }
 
@@ -202,7 +199,7 @@ public class SpatialUnitOverviewType implements Serializable {
     this.mandantId = mandantId;
   }
 
-  public SpatialUnitOverviewType hierarchies(List<@Valid SpatialUnitHierarchyMembershipType> hierarchies) {
+  public SpatialUnitOverviewType hierarchies(@Nullable List<@Valid SpatialUnitHierarchyMembershipType> hierarchies) {
     this.hierarchies = hierarchies;
     return this;
   }
@@ -219,15 +216,15 @@ public class SpatialUnitOverviewType implements Serializable {
    * the hierarchies this spatial unit is a member of, together with its ordered position (level) in each. May be empty if the spatial unit is not part of any hierarchy.
    * @return hierarchies
    */
-  @Valid 
+  
   @Schema(name = "hierarchies", description = "the hierarchies this spatial unit is a member of, together with its ordered position (level) in each. May be empty if the spatial unit is not part of any hierarchy.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("hierarchies")
-  public List<@Valid SpatialUnitHierarchyMembershipType> getHierarchies() {
+  public @Nullable List<@Valid SpatialUnitHierarchyMembershipType> getHierarchies() {
     return hierarchies;
   }
 
   @JsonProperty("hierarchies")
-  public void setHierarchies(List<@Valid SpatialUnitHierarchyMembershipType> hierarchies) {
+  public void setHierarchies(@Nullable List<@Valid SpatialUnitHierarchyMembershipType> hierarchies) {
     this.hierarchies = hierarchies;
   }
 
@@ -290,7 +287,7 @@ public class SpatialUnitOverviewType implements Serializable {
    * list of permissions that are effective on this dataset for the current user
    * @return userPermissions
    */
-  @NotNull @Valid 
+  @NotNull 
   @Schema(name = "userPermissions", description = "list of permissions that are effective on this dataset for the current user", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("userPermissions")
   public List<PermissionLevelType> getUserPermissions() {
