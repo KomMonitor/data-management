@@ -651,57 +651,40 @@ public class SpatialUnitsManager {
     public static List<SpatialUnitOverviewType> sortSpatialUnitsHierarchically(
             List<SpatialUnitOverviewType> swaggerSpatialUnitsMetadata) {
 
-        List<SpatialUnitOverviewType> backupCopy = new ArrayList<SpatialUnitOverviewType>(swaggerSpatialUnitsMetadata.size());
-        backupCopy.addAll(swaggerSpatialUnitsMetadata);
+        List<SpatialUnitOverviewType> remaining = new ArrayList<>(swaggerSpatialUnitsMetadata);
+        List<SpatialUnitOverviewType> newOrder = new ArrayList<>(remaining.size());
 
+        while (!remaining.isEmpty()) {
+            /*
+             * start a new hierarchy chain with an element whose upper hierarchy level is not part of the
+             * remaining elements. This is either a real top level element or an element whose upper level
+             * is not contained in the list (e.g. because the user lacks permissions for it). If no such
+             * element exists (cyclic references), simply take the first remaining element.
+             */
+            SpatialUnitOverviewType current = remaining.stream()
+                    .filter(s -> findByLevel(remaining, s.getNextUpperHierarchyLevel()) == null)
+                    .findFirst()
+                    .orElse(remaining.get(0));
 
-        try {
-            List<SpatialUnitOverviewType> newOrder = new ArrayList<SpatialUnitOverviewType>();
-            for (SpatialUnitOverviewType spatialUnitOverviewType : swaggerSpatialUnitsMetadata) {
-                if (spatialUnitOverviewType.getNextUpperHierarchyLevel() == null) {
-                    newOrder.add(spatialUnitOverviewType);
-                    swaggerSpatialUnitsMetadata.remove(spatialUnitOverviewType);
-                    break;
-                }
+            // follow the chain of next lower hierarchy levels as long as possible
+            while (current != null) {
+                newOrder.add(current);
+                remaining.remove(current);
+                current = findByLevel(remaining, current.getNextLowerHierarchyLevel());
             }
-
-            int loopFinisher = 100;
-            int counter = 0;
-
-            while (swaggerSpatialUnitsMetadata.size() > 0) {
-                /*
-                 * find next lower hierarchyElement
-                 */
-                SpatialUnitOverviewType lastIndexElement = newOrder.get(newOrder.size() - 1);
-                for (SpatialUnitOverviewType spatialUnitOverviewType : swaggerSpatialUnitsMetadata) {
-                    if (lastIndexElement.getNextLowerHierarchyLevel() == null) {
-                        newOrder.add(spatialUnitOverviewType);
-                        swaggerSpatialUnitsMetadata.remove(spatialUnitOverviewType);
-                        break;
-                    }
-                    // compare nextLowerHierarchyLevel of lastIndexElement to spatialUnitName of current element
-                    else if (lastIndexElement.getNextLowerHierarchyLevel().equalsIgnoreCase(spatialUnitOverviewType.getSpatialUnitLevel())) {
-                        newOrder.add(spatialUnitOverviewType);
-                        swaggerSpatialUnitsMetadata.remove(spatialUnitOverviewType);
-                        break;
-                    } else if (counter >= loopFinisher) {
-                        newOrder.addAll(swaggerSpatialUnitsMetadata);
-                        swaggerSpatialUnitsMetadata.removeAll(swaggerSpatialUnitsMetadata);
-                        break;
-                    }
-                }
-
-                counter++;
-            }
-
-            return newOrder;
-        } catch (Exception e) {
-            // log error and return unsorted list
-            logger.error(e.getMessage());
-            e.printStackTrace();
-            return backupCopy;
         }
 
+        return newOrder;
+    }
+
+    private static SpatialUnitOverviewType findByLevel(List<SpatialUnitOverviewType> spatialUnits, String level) {
+        if (level == null) {
+            return null;
+        }
+        return spatialUnits.stream()
+                .filter(s -> level.equalsIgnoreCase(s.getSpatialUnitLevel()))
+                .findFirst()
+                .orElse(null);
     }
 
     public SpatialUnitOverviewType getSpatialUnitByDatasetId(String spatialUnitId) throws Exception {
