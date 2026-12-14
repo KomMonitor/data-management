@@ -1,5 +1,6 @@
 package de.hsbo.kommonitor.datamanagement.api.impl.accesscontrol;
 
+import de.hsbo.kommonitor.datamanagement.api.impl.RestrictedEntity;
 import de.hsbo.kommonitor.datamanagement.api.impl.exception.ApiException;
 import de.hsbo.kommonitor.datamanagement.api.impl.exception.KeycloakException;
 import de.hsbo.kommonitor.datamanagement.api.impl.exception.ResourceNotFoundException;
@@ -426,7 +427,12 @@ public class OrganizationalUnitManager {
             String organizationalUnitId) {
         List<OrganizationalUnitPermissionOverviewElementType> elements = new ArrayList<>();
         for (MetadataGeoresourcesEntity dataset : georesourcesMetadataRepository.findAll()) {
-            addMatchingElements(elements, dataset.getDatasetId(), dataset.getPermissions(), organizationalUnitId);
+            List<PermissionEntity> matching =
+                    filterByOrganizationalUnit(dataset.getPermissions(), organizationalUnitId);
+            if (!matching.isEmpty()) {
+                elements.add(OrganizationalUnitMapper.mapToPermissionElement(
+                        dataset.getDatasetId(), dataset.getDatasetName(), matching));
+            }
         }
         return elements;
     }
@@ -435,7 +441,12 @@ public class OrganizationalUnitManager {
             String organizationalUnitId) {
         List<OrganizationalUnitPermissionOverviewElementType> elements = new ArrayList<>();
         for (MetadataSpatialUnitsEntity dataset : spatialUnitsMetadataRepository.findAll()) {
-            addMatchingElements(elements, dataset.getDatasetId(), dataset.getPermissions(), organizationalUnitId);
+            List<PermissionEntity> matching =
+                    filterByOrganizationalUnit(dataset.getPermissions(), organizationalUnitId);
+            if (!matching.isEmpty()) {
+                elements.add(OrganizationalUnitMapper.mapToPermissionElement(
+                        dataset.getDatasetId(), dataset.getDatasetName(), matching));
+            }
         }
         return elements;
     }
@@ -444,7 +455,12 @@ public class OrganizationalUnitManager {
             String organizationalUnitId) {
         List<OrganizationalUnitPermissionOverviewElementType> elements = new ArrayList<>();
         for (MetadataIndicatorsEntity dataset : indicatorsMetadataRepository.findAll()) {
-            addMatchingElements(elements, dataset.getDatasetId(), dataset.getPermissions(), organizationalUnitId);
+            List<PermissionEntity> matching =
+                    filterByOrganizationalUnit(dataset.getPermissions(), organizationalUnitId);
+            if (!matching.isEmpty()) {
+                elements.add(OrganizationalUnitMapper.mapToPermissionElement(
+                        dataset.getDatasetId(), dataset.getDatasetName(), matching));
+            }
         }
         return elements;
     }
@@ -453,34 +469,230 @@ public class OrganizationalUnitManager {
             String organizationalUnitId) {
         List<OrganizationalUnitPermissionOverviewSpatialUnitElementType> elements = new ArrayList<>();
         for (IndicatorSpatialUnitJoinEntity join : indicatorSpatialUnitsRepository.findAll()) {
-            for (PermissionEntity permission : join.getPermissions()) {
-                if (belongsToOrganizationalUnit(permission, organizationalUnitId)) {
-                    elements.add(OrganizationalUnitMapper.mapToSpatialUnitPermissionElement(
-                            permission, join.getIndicatorMetadataId(), join.getSpatialUnitId()));
-                }
+            List<PermissionEntity> matching =
+                    filterByOrganizationalUnit(join.getPermissions(), organizationalUnitId);
+            if (!matching.isEmpty()) {
+                elements.add(OrganizationalUnitMapper.mapToSpatialUnitPermissionElement(
+                        join.getIndicatorMetadataId(), join.getIndicatorName(), join.getSpatialUnitId(), matching));
             }
         }
         return elements;
     }
 
-    private void addMatchingElements(List<OrganizationalUnitPermissionOverviewElementType> target,
-                                     String datasetId,
-                                     Set<PermissionEntity> permissions,
-                                     String organizationalUnitId) {
+    private List<PermissionEntity> filterByOrganizationalUnit(Set<PermissionEntity> permissions,
+                                                              String organizationalUnitId) {
+        List<PermissionEntity> matching = new ArrayList<>();
         if (permissions == null) {
-            return;
+            return matching;
         }
         for (PermissionEntity permission : permissions) {
             if (belongsToOrganizationalUnit(permission, organizationalUnitId)) {
-                target.add(OrganizationalUnitMapper.mapToPermissionElement(permission, datasetId));
+                matching.add(permission);
             }
         }
+        return matching;
     }
 
     private boolean belongsToOrganizationalUnit(PermissionEntity permission, String organizationalUnitId) {
         return permission != null
                 && permission.getOrganizationalUnit() != null
                 && organizationalUnitId.equals(permission.getOrganizationalUnit().getOrganizationalUnitId());
+    }
+
+    /**
+     * Partially updates (PATCH) the dataset permissions of a batch of organizational units. For every
+     * (organizational unit, dataset) pair listed in the payload, the dataset's grants that belong to
+     * that organizational unit are replaced by the requested ones; grants of other organizational units
+     * and datasets not listed stay untouched. The whole batch runs in the surrounding transaction, so a
+     * failure on any entry rolls back the entire request.
+     * <p>
+     * For every addressed dataset it is verified that the requesting user is allowed to manage the
+     * dataset's permissions. A user lacking that permission for any dataset in the batch aborts the whole
+     * request with HTTP 403.
+     *
+     * @param orgaPermissions the batch of per-organizational-unit permission patches
+     * @param provider        provides the authorization information of the requesting user
+     * @return the resulting permission overview of every updated organizational unit
+     */
+    public List<OrganizationalUnitPermissionOverviewType> updateOrganizationalUnitPermissions(
+            List<OrganizationalUnitPermissionInputType> orgaPermissions, AuthInfoProvider provider)
+            throws ApiException {
+        List<OrganizationalUnitPermissionOverviewType> result = new ArrayList<>();
+        if (orgaPermissions == null) {
+            return result;
+        }
+
+        for (OrganizationalUnitPermissionInputType entry : orgaPermissions) {
+            if (entry == null || entry.getOrganizationalUnitId() == null) {
+                throw new ResourceNotFoundException(HttpStatus.BAD_REQUEST.value(),
+                        "Each permission patch entry must specify an organizationalUnitId.");
+            }
+            String organizationalUnitId = entry.getOrganizationalUnitId().toString();
+            LOG.info("Updating dataset permissions for organizationalUnit '{}'", organizationalUnitId);
+
+            OrganizationalUnitEntity organizationalUnitEntity =
+                    organizationalUnitRepository.findByOrganizationalUnitId(organizationalUnitId);
+            if (organizationalUnitEntity == null) {
+                LOG.error("No OrganizationalUnit with id '{}' was found in database.", organizationalUnitId);
+                throw new ResourceNotFoundException(HttpStatus.NOT_FOUND.value(),
+                        "Tried to update OrganizationalUnit permissions, but no OrganizationalUnit " +
+                                "exists with id " + organizationalUnitId);
+            }
+
+            OrganizationalUnitPermissionInputTypePermissions permissions = entry.getPermissions();
+            if (permissions != null) {
+                applyDatasetPermissions(organizationalUnitId, permissions.getGeoresources(),
+                        ResourceType.GEORESOURCES, provider);
+                applyDatasetPermissions(organizationalUnitId, permissions.getSpatialunits(),
+                        ResourceType.SPATIALUNITS, provider);
+                applyDatasetPermissions(organizationalUnitId, permissions.getIndicators(),
+                        ResourceType.INDICATORS, provider);
+                applyIndicatorSpatialUnitPermissions(organizationalUnitId,
+                        permissions.getIndicatorspatialunits(), provider);
+            }
+
+            result.add(getOrganizationalUnitPermissionsById(organizationalUnitId, null));
+        }
+        return result;
+    }
+
+    private void applyDatasetPermissions(String organizationalUnitId,
+            List<OrganizationalUnitPermissionInputElementType> elements,
+            ResourceType resourceType, AuthInfoProvider provider)
+            throws ApiException {
+        if (elements == null) {
+            return;
+        }
+        for (OrganizationalUnitPermissionInputElementType element : elements) {
+            if (element == null || element.getId() == null) {
+                throw new ResourceNotFoundException(HttpStatus.BAD_REQUEST.value(),
+                        "Each permission element must specify a dataset id.");
+            }
+            String datasetId = element.getId().toString();
+            switch (resourceType) {
+                case GEORESOURCES -> {
+                    MetadataGeoresourcesEntity dataset = georesourcesMetadataRepository.findByDatasetId(datasetId);
+                    if (dataset == null) {
+                        throw datasetNotFound("georesource", datasetId);
+                    }
+                    checkDatasetAdministrationPermission(dataset, provider, "georesource", datasetId);
+                    dataset.setPermissions(mergePermissions(
+                            dataset.getPermissions(), organizationalUnitId, element.getPermissions()));
+                    georesourcesMetadataRepository.saveAndFlush(dataset);
+                }
+                case SPATIALUNITS -> {
+                    MetadataSpatialUnitsEntity dataset = spatialUnitsMetadataRepository.findByDatasetId(datasetId);
+                    if (dataset == null) {
+                        throw datasetNotFound("spatial unit", datasetId);
+                    }
+                    checkDatasetAdministrationPermission(dataset, provider, "spatial unit", datasetId);
+                    dataset.setPermissions(mergePermissions(
+                            dataset.getPermissions(), organizationalUnitId, element.getPermissions()));
+                    spatialUnitsMetadataRepository.saveAndFlush(dataset);
+                }
+                case INDICATORS -> {
+                    MetadataIndicatorsEntity dataset = indicatorsMetadataRepository.findByDatasetId(datasetId);
+                    if (dataset == null) {
+                        throw datasetNotFound("indicator", datasetId);
+                    }
+                    checkDatasetAdministrationPermission(dataset, provider, "indicator", datasetId);
+                    dataset.setPermissions(mergePermissions(
+                            dataset.getPermissions(), organizationalUnitId, element.getPermissions()));
+                    indicatorsMetadataRepository.saveAndFlush(dataset);
+                }
+                default -> throw new ResourceNotFoundException(HttpStatus.BAD_REQUEST.value(),
+                        "Unsupported resource type for dataset permissions: " + resourceType);
+            }
+        }
+    }
+
+    private void applyIndicatorSpatialUnitPermissions(String organizationalUnitId,
+            List<OrganizationalUnitPermissionInputSpatialUnitElementType> elements, AuthInfoProvider provider)
+            throws ApiException {
+        if (elements == null) {
+            return;
+        }
+        for (OrganizationalUnitPermissionInputSpatialUnitElementType element : elements) {
+            if (element == null || element.getId() == null || element.getSpatialUnitId() == null) {
+                throw new ResourceNotFoundException(HttpStatus.BAD_REQUEST.value(),
+                        "Each indicatorspatialunits permission element must specify an indicator id and a spatialUnitId.");
+            }
+            String indicatorId = element.getId().toString();
+            String spatialUnitId = element.getSpatialUnitId().toString();
+            IndicatorSpatialUnitJoinEntity join =
+                    indicatorSpatialUnitsRepository.findByIndicatorMetadataIdAndSpatialUnitId(indicatorId, spatialUnitId);
+            if (join == null) {
+                throw new ResourceNotFoundException(HttpStatus.NOT_FOUND.value(),
+                        "Tried to update permissions, but no indicator/spatial-unit combination exists for indicator "
+                                + indicatorId + " and spatialUnit " + spatialUnitId);
+            }
+            checkDatasetAdministrationPermission(join, provider, "indicator/spatial-unit",
+                    indicatorId + "/" + spatialUnitId);
+            join.setPermissions(mergePermissions(
+                    join.getPermissions(), organizationalUnitId, element.getPermissions()));
+            indicatorSpatialUnitsRepository.saveAndFlush(join);
+        }
+    }
+
+    /**
+     * Ensures the requesting user may manage the permissions of the given dataset.
+     *
+     * @param dataset the dataset whose owning group governs the permission
+     * @param provider authorization information of the requesting user
+     * @param datasetType human-readable dataset type used in the error message
+     * @param datasetId identifier of the dataset used in the error message
+     * @throws ApiException HTTP 403 if the user is not allowed to manage the dataset's permissions
+     */
+    private void checkDatasetAdministrationPermission(RestrictedEntity dataset, AuthInfoProvider provider,
+            String datasetType, String datasetId) throws ApiException {
+        if (provider != null && provider.checkPermissions(dataset, PermissionLevelType.CREATOR)) {
+            return;
+        }
+        LOG.warn("Requesting user is not allowed to administer permissions for {} dataset '{}'.",
+                datasetType, datasetId);
+        throw new ApiException(HttpStatus.FORBIDDEN.value(),
+                String.format("The requesting user is not allowed to change permissions for %s dataset %s.", datasetType, datasetId)
+        );
+    }
+
+    /**
+     * Builds the new permission collection for a dataset under PATCH semantics: keeps every grant that
+     * does not belong to the given organizational unit, then adds the requested grants. Every
+     * requested permission must exist and belong to that organizational unit, otherwise the request is
+     * rejected.
+     */
+    private Collection<PermissionEntity> mergePermissions(Set<PermissionEntity> current,
+            String organizationalUnitId, List<UUID> requestedPermissionIds) throws ResourceNotFoundException {
+        List<PermissionEntity> merged = new ArrayList<>();
+        if (current != null) {
+            for (PermissionEntity permission : current) {
+                if (!belongsToOrganizationalUnit(permission, organizationalUnitId)) {
+                    merged.add(permission);
+                }
+            }
+        }
+        if (requestedPermissionIds != null && !requestedPermissionIds.isEmpty()) {
+            List<String> ids = new ArrayList<>();
+            for (UUID id : requestedPermissionIds) {
+                ids.add(id.toString());
+            }
+            for (PermissionEntity permission : permissionManager.retrievePermissions(ids)) {
+                if (!belongsToOrganizationalUnit(permission, organizationalUnitId)) {
+                    throw new ResourceNotFoundException(HttpStatus.BAD_REQUEST.value(),
+                            "Permission " + permission.getPermissionId() + " does not belong to organizationalUnit "
+                                    + organizationalUnitId);
+                }
+                if (!merged.contains(permission)) {
+                    merged.add(permission);
+                }
+            }
+        }
+        return merged;
+    }
+
+    private ResourceNotFoundException datasetNotFound(String datasetType, String datasetId) {
+        return new ResourceNotFoundException(HttpStatus.NOT_FOUND.value(),
+                "Tried to update permissions, but no " + datasetType + " dataset exists with id " + datasetId);
     }
 
     public String updateOrganizationalUnit(OrganizationalUnitInputType newData,

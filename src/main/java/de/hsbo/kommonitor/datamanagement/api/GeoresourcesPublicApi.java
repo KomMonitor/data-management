@@ -33,7 +33,7 @@ import java.util.Map;
 import java.util.Optional;
 import jakarta.annotation.Generated;
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-12-14T13:48:03.901525900+01:00[Europe/Berlin]", comments = "Generator version: 7.28.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-12-14T14:18:23.161027400+01:00[Europe/Berlin]", comments = "Generator version: 7.28.0")
 @Validated
 @Tag(name = "georesources-public", description = "the public Georesources API")
 public interface GeoresourcesPublicApi {

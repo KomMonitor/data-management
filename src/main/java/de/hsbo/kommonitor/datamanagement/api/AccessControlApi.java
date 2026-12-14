@@ -9,6 +9,7 @@ import de.hsbo.kommonitor.datamanagement.model.GroupAdminRolesPUTInputType;
 import org.jspecify.annotations.Nullable;
 import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitInputType;
 import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitOverviewType;
+import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitPermissionInputType;
 import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitPermissionOverviewType;
 import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitRoleAuthorityType;
 import de.hsbo.kommonitor.datamanagement.model.OrganizationalUnitRoleDelegateType;
@@ -36,7 +37,7 @@ import java.util.Map;
 import java.util.Optional;
 import jakarta.annotation.Generated;
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-12-14T13:48:03.901525900+01:00[Europe/Berlin]", comments = "Generator version: 7.28.0")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-12-14T14:18:23.161027400+01:00[Europe/Berlin]", comments = "Generator version: 7.28.0")
 @Validated
 @Tag(name = "access-control", description = "the AccessControl API")
 public interface AccessControlApi {
@@ -461,6 +462,47 @@ public interface AccessControlApi {
     ResponseEntity<Void> updateOrganizationalUnit(
         @Parameter(name = "organizationalUnitId", description = "organizationalUnitId", required = true, in = ParameterIn.PATH) @PathVariable("organizationalUnitId") String organizationalUnitId,
         @Parameter(name = "inputData", description = "organizationUnitMetadata", required = true) @Valid @RequestBody OrganizationalUnitInputType inputData
+    );
+
+
+    String PATH_UPDATE_ORGANIZATIONAL_UNIT_PERMISSIONS = "/organizationalUnits/permissions";
+    /**
+     * PATCH /organizationalUnits/permissions : Set dataset permissions for a batch of organizationalUnits
+     * Partially updates the dataset permissions of the submitted organizationalUnits. Only the listed datasets of the listed resource types are updated for each organizationalUnit; all other permissions stay untouched.
+     *
+     * @param organizationalUnitPermissionInputType data (required)
+     * @return OK (status code 200)
+     *         or API key is missing or invalid (status code 401)
+     *         or Forbidden (status code 403)
+     *         or Not Found (status code 404)
+     *         or Invalid input (status code 405)
+     */
+    @Operation(
+        operationId = "updateOrganizationalUnitPermissions",
+        summary = "Set dataset permissions for a batch of organizationalUnits",
+        description = "Partially updates the dataset permissions of the submitted organizationalUnits. Only the listed datasets of the listed resource types are updated for each organizationalUnit; all other permissions stay untouched.",
+        tags = { "access-control" },
+        responses = {
+            @ApiResponse(responseCode = "200", description = "OK", content = {
+                @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = OrganizationalUnitPermissionOverviewType.class)))
+            }),
+            @ApiResponse(responseCode = "401", description = "API key is missing or invalid"),
+            @ApiResponse(responseCode = "403", description = "Forbidden"),
+            @ApiResponse(responseCode = "404", description = "Not Found"),
+            @ApiResponse(responseCode = "405", description = "Invalid input")
+        },
+        security = {
+            @SecurityRequirement(name = "kommonitor-data-access_oauth")
+        }
+    )
+    @RequestMapping(
+        method = RequestMethod.PATCH,
+        value = AccessControlApi.PATH_UPDATE_ORGANIZATIONAL_UNIT_PERMISSIONS,
+        produces = { "application/json" },
+        consumes = { "application/json" }
+    )
+    @Valid ResponseEntity<List<@Valid OrganizationalUnitPermissionOverviewType>> updateOrganizationalUnitPermissions(
+        @Parameter(name = "OrganizationalUnitPermissionInputType", description = "data", required = true) @RequestBody List<@Valid OrganizationalUnitPermissionInputType> organizationalUnitPermissionInputType
     );
 
 
