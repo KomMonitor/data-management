@@ -25,7 +25,7 @@ public class IndicatorPOSTInputTypeNumericalValueMapping extends IndicatorPOSTIn
 
   private static final long serialVersionUID = 1L;
 
-  private Float indicatorValue;
+  private @Nullable Float indicatorValue;
 
   public IndicatorPOSTInputTypeNumericalValueMapping() {
     super();
@@ -34,12 +34,11 @@ public class IndicatorPOSTInputTypeNumericalValueMapping extends IndicatorPOSTIn
   /**
    * Constructor with only required parameters
    */
-  public IndicatorPOSTInputTypeNumericalValueMapping(Float indicatorValue, LocalDate timestamp) {
+  public IndicatorPOSTInputTypeNumericalValueMapping(LocalDate timestamp) {
     super(timestamp);
-    this.indicatorValue = indicatorValue;
   }
 
-  public IndicatorPOSTInputTypeNumericalValueMapping indicatorValue(Float indicatorValue) {
+  public IndicatorPOSTInputTypeNumericalValueMapping indicatorValue(@Nullable Float indicatorValue) {
     this.indicatorValue = indicatorValue;
     return this;
   }
@@ -48,15 +47,15 @@ public class IndicatorPOSTInputTypeNumericalValueMapping extends IndicatorPOSTIn
    * the numeric extent of the indicator for the timestamp
    * @return indicatorValue
    */
-  @NotNull 
-  @Schema(name = "indicatorValue", example = "0.0", description = "the numeric extent of the indicator for the timestamp", requiredMode = Schema.RequiredMode.REQUIRED)
+  
+  @Schema(name = "indicatorValue", example = "0.0", description = "the numeric extent of the indicator for the timestamp", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("indicatorValue")
-  public Float getIndicatorValue() {
+  public @Nullable Float getIndicatorValue() {
     return indicatorValue;
   }
 
   @JsonProperty("indicatorValue")
-  public void setIndicatorValue(Float indicatorValue) {
+  public void setIndicatorValue(@Nullable Float indicatorValue) {
     this.indicatorValue = indicatorValue;
   }
 

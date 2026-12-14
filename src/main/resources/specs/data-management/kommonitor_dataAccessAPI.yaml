@@ -7616,8 +7616,6 @@ components:
       allOf:
         - $ref: '#/components/schemas/IndicatorPOSTInputTypeValueMapping'
         - type: object
-          required:
-            - indicatorValue
           properties:
             indicatorValue:
               type: number
@@ -7629,8 +7627,6 @@ components:
       allOf:
         - $ref: '#/components/schemas/IndicatorPOSTInputTypeValueMapping'
         - type: object
-          required:
-            - indicatorValue
           properties:
             indicatorValue:
               type: string

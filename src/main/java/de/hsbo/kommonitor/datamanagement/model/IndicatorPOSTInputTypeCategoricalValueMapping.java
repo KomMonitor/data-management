@@ -25,7 +25,7 @@ public class IndicatorPOSTInputTypeCategoricalValueMapping extends IndicatorPOST
 
   private static final long serialVersionUID = 1L;
 
-  private String indicatorValue;
+  private @Nullable String indicatorValue;
 
   public IndicatorPOSTInputTypeCategoricalValueMapping() {
     super();
@@ -34,12 +34,11 @@ public class IndicatorPOSTInputTypeCategoricalValueMapping extends IndicatorPOST
   /**
    * Constructor with only required parameters
    */
-  public IndicatorPOSTInputTypeCategoricalValueMapping(String indicatorValue, LocalDate timestamp) {
+  public IndicatorPOSTInputTypeCategoricalValueMapping(LocalDate timestamp) {
     super(timestamp);
-    this.indicatorValue = indicatorValue;
   }
 
-  public IndicatorPOSTInputTypeCategoricalValueMapping indicatorValue(String indicatorValue) {
+  public IndicatorPOSTInputTypeCategoricalValueMapping indicatorValue(@Nullable String indicatorValue) {
     this.indicatorValue = indicatorValue;
     return this;
   }
@@ -48,15 +47,15 @@ public class IndicatorPOSTInputTypeCategoricalValueMapping extends IndicatorPOST
    * the text-based categorical value of the indicator for the timestamp
    * @return indicatorValue
    */
-  @NotNull 
-  @Schema(name = "indicatorValue", example = "high", description = "the text-based categorical value of the indicator for the timestamp", requiredMode = Schema.RequiredMode.REQUIRED)
+  
+  @Schema(name = "indicatorValue", example = "high", description = "the text-based categorical value of the indicator for the timestamp", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("indicatorValue")
-  public String getIndicatorValue() {
+  public @Nullable String getIndicatorValue() {
     return indicatorValue;
   }
 
   @JsonProperty("indicatorValue")
-  public void setIndicatorValue(String indicatorValue) {
+  public void setIndicatorValue(@Nullable String indicatorValue) {
     this.indicatorValue = indicatorValue;
   }
 
