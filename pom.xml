@@ -36,7 +36,7 @@
         <keycloak.admin.version>26.0.13</keycloak.admin.version>
         <keycloak.core.version>26.8.2</keycloak.core.version>
         <!--Note: GeoTools >=33 seems to have braking changes. Creating Geom columns in DB is broken for those versions.-->
-        <geotools.version>32.4</geotools.version>
+        <geotools.version>35.2</geotools.version>
         <postgresql.version>42.7.15</postgresql.version>
         <hibernate-spatial.version>7.4.1.Final</hibernate-spatial.version>
         <release-plugin.version>3.3.1</release-plugin.version>
