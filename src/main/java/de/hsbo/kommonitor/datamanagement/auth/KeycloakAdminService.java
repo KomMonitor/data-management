@@ -720,7 +720,11 @@ public class KeycloakAdminService {
     private Map<String, Set<AdminRoleType>> groupRoleDelegatesByKeycloakId(List<GroupAdminRolesPUTInputType> roleDelegates) {
         return roleDelegates
                 .stream()
-                .collect(Collectors.toMap(GroupAdminRolesPUTInputType::getKeycloakId, rD -> new HashSet<>(rD.getAdminRoles())));
+                .collect(Collectors.toMap(GroupAdminRolesPUTInputType::getKeycloakId, rD -> new HashSet<>(rD.getAdminRoles()),
+                        (a, b) -> {
+                            a.addAll(b);
+                            return a;
+                        }));
     }
 
     public void updateRoleDelegates(OrganizationalUnitEntity entity, List<GroupAdminRolesPUTInputType> roleDelegates) {
@@ -748,33 +752,41 @@ public class KeycloakAdminService {
                             roleDelegateMap.get(g.getId()).remove(AdminRoleType.fromValue(aR));
                         }
 
-                    } catch (KeycloakException ex) {
-                        LOG.error(String.format("Error while fetching Keycloak group '%s'.", g.getId()), ex);
+                    } catch (KeycloakException | NotFoundException ex) {
+                        LOG.error(String.format("Error while removing role '%s' from Keycloak group '%s'.", roleName, g.getId()), ex);
                     }
                 });
-            } catch (KeycloakException e) {
-                throw new RuntimeException(e);
+            } catch (KeycloakException | NotFoundException e) {
+                // a missing admin role must not abort the whole update (consistent with getRoleDelegatesSortedByRoleName)
+                LOG.warn("Role '{}' does not exist. Role delegate cleanup for this role will be skipped.", roleName);
             }
 
         });
-        // 2. For alle remaining role delegates associate a Keycloak role with the delegated Keycloak group
-        roleDelegates.stream()
-                .filter(r -> !r.getAdminRoles().isEmpty())
-                .forEach(r -> {
-                    GroupResource groupResource = getRealmResource().groups().group(r.getKeycloakId());
-                    List<RoleRepresentation> roleRepList = r.getAdminRoles().stream()
+        // 2. For all remaining (i.e. new) role delegates associate a Keycloak role with the delegated Keycloak group
+        roleDelegateMap.entrySet().stream()
+                .filter(e -> !e.getValue().isEmpty())
+                .forEach(e -> {
+                    List<RoleRepresentation> roleRepList = e.getValue().stream()
                             .map(aR -> {
                                 String roleName = String.join(".", entity.getName(), aR.getValue());
                                 try {
                                     return getRoleByName(roleName);
-                                } catch (KeycloakException ex) {
-                                    LOG.error(String.format("Error while fetching role with name %s", roleName), ex);
+                                } catch (KeycloakException | NotFoundException ex) {
+                                    LOG.warn("Role '{}' does not exist. Delegation to Keycloak group '{}' will be skipped.",
+                                            roleName, e.getKey());
                                     return null;
                                 }
                             })
                             .filter(Objects::nonNull)
                             .collect(Collectors.toList());
-                    groupResource.roles().realmLevel().add(roleRepList);
+                    if (roleRepList.isEmpty()) {
+                        return;
+                    }
+                    try {
+                        getRealmResource().groups().group(e.getKey()).roles().realmLevel().add(roleRepList);
+                    } catch (NotFoundException ex) {
+                        LOG.warn("Keycloak group '{}' does not exist. Role delegation will be skipped.", e.getKey());
+                    }
                 });
     }
 
