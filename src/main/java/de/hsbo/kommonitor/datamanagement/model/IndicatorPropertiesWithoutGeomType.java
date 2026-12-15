@@ -3,7 +3,6 @@ package de.hsbo.kommonitor.datamanagement.model;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.annotation.Generated;
-import jakarta.validation.constraints.NotNull;
 
 import java.io.Serializable;
 import java.util.HashMap;
@@ -59,7 +58,6 @@ public class IndicatorPropertiesWithoutGeomType extends HashMap<String, String> 
    * the id of the spatial feature
    * @return id
   */
-  @NotNull 
   @Schema(name = "ID", description = "the id of the spatial feature", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("ID")
   public String getId() {
@@ -79,7 +77,6 @@ public class IndicatorPropertiesWithoutGeomType extends HashMap<String, String> 
    * the name of the spatial feature
    * @return name
   */
-  @NotNull 
   @Schema(name = "NAME", description = "the name of the spatial feature", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("NAME")
   public String getName() {
@@ -99,7 +96,6 @@ public class IndicatorPropertiesWithoutGeomType extends HashMap<String, String> 
    * the start date from which on the spatial feature is valid
    * @return validStartDate
   */
-  @NotNull 
   @Schema(name = "validStartDate", description = "the start date from which on the spatial feature is valid", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("validStartDate")
   public String getValidStartDate() {
@@ -119,7 +115,6 @@ public class IndicatorPropertiesWithoutGeomType extends HashMap<String, String> 
    * the end date until the spatial feature is valid - or null if not set
    * @return validEndDate
   */
-  @NotNull 
   @Schema(name = "validEndDate", description = "the end date until the spatial feature is valid - or null if not set", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("validEndDate")
   public String getValidEndDate() {
