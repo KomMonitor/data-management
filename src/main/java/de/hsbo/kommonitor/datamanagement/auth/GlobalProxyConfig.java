@@ -60,6 +60,13 @@ public class GlobalProxyConfig {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalProxyConfig.class);
 
+    /**
+     * Fail-fast timeouts for the JWKS key retrieval. Without them a slow or unreachable
+     * Keycloak makes every authenticated request block for the full OS TCP timeout.
+     */
+    private static final Duration JWKS_CONNECT_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration JWKS_READ_TIMEOUT = Duration.ofSeconds(5);
+
     @Value("${proxy.host:#{null}}")
     private String proxyHost;
 
@@ -79,61 +86,51 @@ public class GlobalProxyConfig {
     private String issuerUri;
     
     private Set<Pattern> nonProxyPatterns;
-    
-    /**
-     * Hilfsmethode zur Prüfung der Basis-Proxy-Konfiguration
-     */
+
     private boolean isProxyConfigured() {
         return proxyHost != null && !proxyHost.trim().isEmpty() && proxyPort != null && proxyPort > 0;
     }
-    
-    /**
-     * Hilfsmethode zur Prüfung, ob Proxy-Credentials vorhanden sind
-     */
+
     private boolean hasProxyCredentials() {
         return proxyUser != null && !proxyUser.trim().isEmpty();
     }
-    
-    /**
-     * Validiert die Proxy-Parameter und gibt hilfreiche Warnungen in den Logs aus.
-     */
+
     private void validateProxyConfig() {
         boolean hasHost = proxyHost != null && !proxyHost.trim().isEmpty();
         boolean hasPort = proxyPort != null && proxyPort > 0;
         boolean hasUser = proxyUser != null && !proxyUser.trim().isEmpty();
         boolean hasPass = proxyPassword != null && !proxyPassword.trim().isEmpty();
 
-        // Fall 1: Host da, aber Port fehlt (oder umgekehrt)
+        // Fail-fast: a half-set host/port pair would otherwise silently disable the proxy. Abort startup instead.
         if (hasHost != hasPort) {
-            log.warn("INCOMPLETE PROXY CONFIGURATION: Both 'proxy.host' and 'proxy.port' must be set. " +
-                     "Current state: host={}, port={}. Proxy will be DISABLED.", proxyHost, proxyPort);
+            throw new IllegalStateException(String.format(
+                    "Incomplete proxy configuration: 'proxy.host' and 'proxy.port' must be set together (host=%s, port=%s).",
+                    proxyHost, proxyPort));
         }
 
-        // Fall 2: User da, aber Passwort fehlt (oder umgekehrt)
+        // Fail-fast: a half-set credential pair leads to 407 Proxy Authentication errors at runtime.
         if (hasUser != hasPass) {
-            log.warn("INCOMPLETE PROXY CREDENTIALS: Both 'proxy.user' and 'proxy.password' should be set for authenticated proxies. " +
-                     "Current state: user={}, password={}. Proxy authentication might fail.", 
-                     proxyUser, (hasPass ? "********" : "MISSING"));
+            throw new IllegalStateException(String.format(
+                    "Incomplete proxy credentials: 'proxy.user' and 'proxy.password' must be set together, " +
+                    "or neither (user=%s, password=%s).",
+                    hasUser ? proxyUser : "MISSING", hasPass ? "********" : "MISSING"));
         }
     }
     
     @PostConstruct
     public void init() {
-    	
-    	// 0. Bereinige den Proxy-Host (entfernt versehentliches http:// oder https://)
+
+        // Clean proxy host
         if (proxyHost != null) {
             proxyHost = proxyHost.replace("http://", "").replace("https://", "").replace("/", "");
         }
-    	
-    	// 1. Prüfung auf Unvollständigkeit (Wichtig für Admins!)
+        // Check for completeness
         validateProxyConfig();
-    	
-        // Erst die Hosts mergen und System Properties setzen
+        // Merge hosts then setup system properties
         setupSystemProperties();
-        // Dann sofort die Patterns daraus generieren
+        // Generate proxy patterns
         setupNonProxyPatterns();
-        
-        // Globales Routing erzwingen via default proxy selector
+        // Force global routing via default proxy selector
         setupGlobalProxySelector();
     }
     
@@ -195,8 +192,8 @@ public class GlobalProxyConfig {
     
     private boolean isInternal(String host) {
         if (host == null || host.isEmpty()) return false;
-        
-        // Prüft, ob der Host gegen eines der Patterns matcht
+
+        // Check pattern matching for host
         return nonProxyPatterns.stream().anyMatch(pattern -> pattern.matcher(host).matches());
     }
     
@@ -226,12 +223,13 @@ public class GlobalProxyConfig {
     @Bean
     public JwtDecoder jwtDecoder() {
     	NimbusJwtDecoder jwtDecoder = null;
-		
-    	// 1. Basis-Decoder mit der JWK-Set-URI erstellen
+
+        // Create base decoder with jwk-set-uri
         if (isProxyConfigured()) {
             log.info("Configuring JwtDecoder to use Proxy {}:{}", proxyHost, proxyPort);
             
             HttpClient.Builder httpClientBuilder = HttpClient.newBuilder()
+                    .connectTimeout(JWKS_CONNECT_TIMEOUT)
                     .proxy(ProxySelector.of(new InetSocketAddress(proxyHost, proxyPort)));
 
             if (hasProxyCredentials()) {
@@ -244,7 +242,7 @@ public class GlobalProxyConfig {
                 });
             }
 
-            JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClientBuilder.build());
+            JdkClientHttpRequestFactory requestFactory = timedJwksRequestFactory(httpClientBuilder.build());
 
             jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri)
                     .restOperations(jwkSetRestOperations(requestFactory))
@@ -252,16 +250,28 @@ public class GlobalProxyConfig {
         }
         else {
         	log.info("No proxy configured for JwtDecoder. Using direct connection to {}", jwkSetUri);
-            jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+
+            // Honour any JVM-level default proxy (system properties / default selector) while
+            // still enforcing the fail-fast connect/read timeouts the default RestTemplate lacks.
+            HttpClient httpClient = HttpClient.newBuilder()
+                    .connectTimeout(JWKS_CONNECT_TIMEOUT)
+                    .proxy(ProxySelector.getDefault())
+                    .build();
+
+            JdkClientHttpRequestFactory requestFactory = timedJwksRequestFactory(httpClient);
+
+            jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri)
+                    .restOperations(jwkSetRestOperations(requestFactory))
+                    .build();
         }
-        
-     // 2. Optionale Validatoren vorbereiten
+
+        // Prepare token validators
         OAuth2TokenValidator<Jwt> defaultValidator = JwtValidators.createDefault();
 
         if (issuerUri != null && !issuerUri.isEmpty()) {
             log.info("Adding optional Issuer validation for URI: {}", issuerUri);
-            
-            // Erstellt einen kombinierten Validator (Timestamp + Issuer)
+
+            // combined validator
             OAuth2TokenValidator<Jwt> issuerValidator = new JwtIssuerValidator(issuerUri);
             OAuth2TokenValidator<Jwt> combinedValidator = new DelegatingOAuth2TokenValidator<>(defaultValidator, issuerValidator);
             
@@ -284,6 +294,16 @@ public class GlobalProxyConfig {
     @SuppressWarnings("removal")
     private static RestOperations jwkSetRestOperations(JdkClientHttpRequestFactory requestFactory) {
         return new RestTemplate(requestFactory);
+    }
+
+    /**
+     * Wraps an {@link HttpClient} in a request factory that enforces the JWKS read timeout.
+     * The connect timeout is configured on the {@link HttpClient} itself by the caller.
+     */
+    private static JdkClientHttpRequestFactory timedJwksRequestFactory(HttpClient httpClient) {
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(JWKS_READ_TIMEOUT);
+        return requestFactory;
     }
 
     /**
